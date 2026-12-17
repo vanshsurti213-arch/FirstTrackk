@@ -9,7 +9,11 @@ import Login from '@/pages/Login'
 import Signup from '@/pages/Signup'
 import ForgotPassword from '@/pages/ForgotPassword'
 import ResetPassword from '@/pages/ResetPassword'
-import AppHome from '@/pages/AppHome'
+import Dashboard from '@/pages/Dashboard'
+import Posts from '@/pages/Posts'
+import Leaderboard from '@/pages/Leaderboard'
+import CreatorProfile from '@/pages/CreatorProfile'
+import { DateRangeProvider } from '@/hooks/useDateRange'
 import ComingSoon from '@/pages/ComingSoon'
 import Creators from '@/pages/Creators'
 import Campaigns from '@/pages/Campaigns'
@@ -24,7 +28,7 @@ function RequireAuth({ children }: { children: React.ReactNode }) {
   return session ? <>{children}</> : <Navigate to="/login" replace />
 }
 
-const SECTIONS = ['posts', 'leaderboard', 'payments', 'team', 'settings']
+const SECTIONS = ['payments', 'team', 'settings']
 
 export default function App() {
   if (!isSupabaseConfigured) {
@@ -39,6 +43,7 @@ export default function App() {
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
         <WorkspaceProvider>
+          <DateRangeProvider>
           <BrowserRouter>
             <Routes>
               <Route path="/" element={<Landing />} />
@@ -47,7 +52,10 @@ export default function App() {
               <Route path="/forgot-password" element={<ForgotPassword />} />
               <Route path="/reset-password" element={<ResetPassword />} />
               <Route path="/app" element={<RequireAuth><AppShell /></RequireAuth>}>
-                <Route index element={<AppHome />} />
+                <Route index element={<Dashboard />} />
+                <Route path="posts" element={<Posts />} />
+                <Route path="leaderboard" element={<Leaderboard />} />
+                <Route path="creators/:id" element={<CreatorProfile />} />
                 <Route path="creators" element={<Creators />} />
                 <Route path="campaigns" element={<Campaigns />} />
                 <Route path="campaigns/new" element={<CampaignForm />} />
@@ -60,6 +68,7 @@ export default function App() {
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
           </BrowserRouter>
+          </DateRangeProvider>
         </WorkspaceProvider>
       </AuthProvider>
     </QueryClientProvider>

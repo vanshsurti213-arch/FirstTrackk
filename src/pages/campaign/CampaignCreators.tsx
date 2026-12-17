@@ -22,7 +22,7 @@ function Row({ row, writable }: { row: CampaignCreatorRow; writable: boolean }) 
       <td className="p-3">
         <select disabled={!writable} className="h-9 rounded-lg border border-line bg-surface px-2 text-sm" value={row.format ?? ''}
           onChange={(e) => upd.mutate({ id: row.id, patch: { format: (e.target.value || null) as ReelFormat | null } })}>
-          <option value="">Not set</option><option value="reaction">Reaction</option><option value="talking_head">Talking Head</option>
+          <option value="">Varies per post</option><option value="reaction">Reaction</option><option value="talking_head">Talking Head</option>
         </select>
       </td>
       <td className="p-3"><Input disabled={!writable} className="h-9 w-28" placeholder="Cohort" value={cohort} onChange={(e) => setCohort(e.target.value)}
@@ -80,7 +80,7 @@ export function CampaignCreators({ campaignId, creators }: { campaignId: string;
         ) : (
           <table className="w-full min-w-[600px] text-sm">
             <thead className="border-b border-line text-left text-xs uppercase tracking-wide text-muted">
-              <tr><th className="p-3">Creator</th><th className="p-3">Format</th><th className="p-3">Cohort</th><th className="p-3">Pay rate (₹)</th><th className="p-3" /></tr>
+              <tr><th className="p-3">Creator</th><th className="p-3" title="Only a default. Each post is tagged on the Posts page.">Default format</th><th className="p-3">Cohort</th><th className="p-3">Pay rate (₹)</th><th className="p-3" /></tr>
             </thead>
             <tbody>{creators.map((c) => <Row key={c.id} row={c} writable={writable} />)}</tbody>
           </table>

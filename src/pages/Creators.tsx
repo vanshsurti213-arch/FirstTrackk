@@ -1,20 +1,28 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { RefreshCw, Upload, UserPlus } from 'lucide-react'
 import { parseHandles, type ParsedHandles } from '../../shared/handles'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Pill } from '@/components/ui/pill'
-import { useAddCreators, useCreators, type CreatorRow } from '@/hooks/useCreators'
+import { useAddCreators } from '@/hooks/useCreators'
+import { useCreatorStats, type CreatorStat } from '@/hooks/useMetrics'
+import { creatorStatus } from '../../shared/metrics'
+import { ViewBadge } from '@/components/Badges'
 import { useWorkspace } from '@/hooks/useWorkspace'
 import { friendlyQueueError, useQueueStatus, useRefreshCreator } from '@/hooks/useQueue'
 import { canWrite } from '@/lib/roles'
 import { formatIST, num } from '@/lib/format'
 
-function StatusPill({ c }: { c: CreatorRow }) {
-  if (c.account_status === 'unreadable') return <Pill tone="danger">Unreadable</Pill>
-  if (c.account_status === 'pending') return <Pill tone="warn">Pending first fetch</Pill>
-  return <Pill tone="brand">Readable</Pill>
+function StatusPill({ c }: { c: CreatorStat }) {
+  const st = creatorStatus({ account_status: c.account_status, trial_pending: c.trial_pending, last_post_at: c.last_post_at })
+  const map = {
+    unreadable: ['danger', 'Unreadable'], pending: ['warn', 'Pending first fetch'], trial_pending: ['warn', 'Trial Pending'],
+    active: ['brand', 'Active'], inactive: ['neutral', 'Inactive'],
+  } as const
+  const [tone, label] = map[st]
+  return <Pill tone={tone}>{label}</Pill>
 }
 
 function AddPanel({ mode, onClose }: { mode: 'add' | 'import'; onClose: () => void }) {
@@ -108,9 +116,11 @@ function RowRefresh({ id }: { id: string }) {
 
 export default function Creators() {
   const { current } = useWorkspace()
-  const { data, isLoading, error } = useCreators()
+  const { data, isLoading, error } = useCreatorStats()
   const [panel, setPanel] = useState<'add' | 'import' | null>(null)
+  const [q, setQ] = useState('')
   const writable = canWrite(current?.role)
+  const rows = (data ?? []).filter((c) => c.ig_handle.includes(q.trim().toLowerCase().replace(/^@/, '')))
 
   return (
     <div>
@@ -143,34 +153,46 @@ export default function Creators() {
       )}
 
       {data && data.length > 0 && (
-        <Card className="overflow-x-auto">
-          <table className="w-full min-w-[640px] text-sm">
-            <thead className="border-b border-line text-left text-xs uppercase tracking-wide text-muted">
-              <tr>
-                <th className="p-3">Creator</th><th className="p-3 text-right">Followers</th><th className="p-3 text-right">Media</th>
-                <th className="p-3 text-right">Posts tracked</th><th className="p-3">Status</th><th className="p-3">Last updated (IST)</th><th className="p-3" />
-              </tr>
-            </thead>
-            <tbody>
-              {data.map((c) => (
-                <tr key={c.id} className="border-b border-line/60 last:border-0">
-                  <td className="p-3 font-semibold">@{c.ig_handle}</td>
-                  <td className="p-3 text-right tabular-nums">{num(c.followers_count)}</td>
-                  <td className="p-3 text-right tabular-nums">{num(c.media_count)}</td>
-                  <td className="p-3 text-right tabular-nums">{c.last_fetched_at ? num(c.reels[0]?.count ?? 0) : '—'}</td>
-                  <td className="p-3">
-                    <StatusPill c={c} />
-                    {c.account_status !== 'unreadable' && c.last_fetch_status && !['ok'].includes(c.last_fetch_status) && (
-                      <span className="ml-2 text-xs text-muted" title="Last refresh did not succeed. The account is not marked Unreadable for this.">retrying ({c.last_fetch_status.replace('_', ' ')})</span>
-                    )}
-                  </td>
-                  <td className="p-3 text-muted">{formatIST(c.last_fetched_at)}</td>
-                  <td className="p-3 text-right">{writable && c.account_status !== 'unreadable' && <RowRefresh id={c.id} />}</td>
+        <>
+          <div className="sticky top-[57px] z-10 -mx-4 mb-3 bg-cream/95 px-4 py-2 backdrop-blur sm:-mx-6 sm:px-6">
+            <Input className="max-w-xs" placeholder="Search creators" value={q} onChange={(e) => setQ(e.target.value)} />
+          </div>
+          <Card className="overflow-x-auto">
+            <table className="w-full min-w-[960px] text-sm">
+              <thead className="border-b border-line text-left text-xs uppercase tracking-wide text-muted">
+                <tr>
+                  <th className="p-3">Creator</th><th className="p-3 text-right">Followers</th><th className="p-3 text-right">Media</th>
+                  <th className="p-3 text-right">Posts</th><th className="p-3 text-right">Total views</th><th className="p-3 text-right">Avg views</th>
+                  <th className="p-3 text-right">Best reel</th><th className="p-3">Last post (IST)</th><th className="p-3">Status</th>
+                  <th className="p-3">Last updated (IST)</th><th className="p-3" />
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </Card>
+              </thead>
+              <tbody>
+                {rows.map((c) => (
+                  <tr key={c.creator_id} className="border-b border-line/60 last:border-0">
+                    <td className="p-3 font-semibold"><Link to={`/app/creators/${c.creator_id}`} className="text-brand hover:underline">@{c.ig_handle}</Link></td>
+                    <td className="p-3 text-right tabular-nums">{num(c.followers_count)}</td>
+                    <td className="p-3 text-right tabular-nums">{num(c.media_count)}</td>
+                    <td className="p-3 text-right tabular-nums">{c.last_fetched_at ? num(c.posts) : '—'}</td>
+                    <td className="p-3 text-right tabular-nums">{num(c.total_views)}</td>
+                    <td className="p-3 text-right tabular-nums">{num(c.avg_views)}</td>
+                    <td className="p-3 text-right tabular-nums">{num(c.best_views)} <ViewBadge views={c.best_views} /></td>
+                    <td className="p-3 whitespace-nowrap">{formatIST(c.last_post_at)}</td>
+                    <td className="p-3">
+                      <StatusPill c={c} />
+                      {c.account_status !== 'unreadable' && c.last_fetch_status && c.last_fetch_status !== 'ok' && (
+                        <span className="ml-2 text-xs text-muted" title="The last refresh did not succeed. The account is not marked Unreadable for this.">retrying ({c.last_fetch_status.replace('_', ' ')})</span>
+                      )}
+                    </td>
+                    <td className="p-3 text-muted">{formatIST(c.last_fetched_at)}</td>
+                    <td className="p-3 text-right">{writable && c.account_status !== 'unreadable' && <RowRefresh id={c.creator_id} />}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            {rows.length === 0 && <p className="p-6 text-center text-sm text-muted">No creators match "{q}".</p>}
+          </Card>
+        </>
       )}
     </div>
   )

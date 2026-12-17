@@ -6,6 +6,7 @@ import { cn } from '@/lib/utils'
 import { Logo } from './Logo'
 import { Button } from './ui/button'
 import { WorkspaceSwitcher } from './WorkspaceSwitcher'
+import { useDateRange, type RangeDays } from '@/hooks/useDateRange'
 import { RefreshButton } from './RefreshButton'
 
 const NAV = [
@@ -47,6 +48,7 @@ export function AppShell() {
           <Button variant="ghost" size="sm" className="lg:hidden" aria-label="Menu" onClick={() => setOpen(!open)}><Menu size={18} /></Button>
           <WorkspaceSwitcher />
           <div className="ml-auto flex items-center gap-2">
+            <RangeSelect />
             <RefreshButton />
             <Button variant="ghost" size="sm" onClick={async () => { await supabase.auth.signOut(); nav('/login') }}>
               <LogOut size={16} /> Log out
@@ -56,5 +58,15 @@ export function AppShell() {
         <main className="flex-1 p-4 sm:p-6"><Outlet /></main>
       </div>
     </div>
+  )
+}
+
+function RangeSelect() {
+  const { days, setDays } = useDateRange()
+  return (
+    <select aria-label="Date range" className="h-8 rounded-lg border border-line bg-surface px-2 text-sm" value={days}
+      onChange={(e) => setDays(Number(e.target.value) as RangeDays)}>
+      <option value={7}>Last 7 days</option><option value={30}>Last 30 days</option><option value={90}>Last 90 days</option>
+    </select>
   )
 }

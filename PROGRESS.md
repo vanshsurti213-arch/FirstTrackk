@@ -88,5 +88,13 @@
 - [x] The test caught a real bug: a 100% usage reading taken during a 429 kept the queue stopped for up to an hour after the pause ended. Fixed (the reading is cleared when a pause starts) and redeployed.
 - [ ] **Cron is NOT scheduled yet.** You must first set the `META_ACCESS_TOKEN` Edge Function secret in the Supabase dashboard (Edge Functions, Secrets). Then I run `supabase/cron/schedule-worker.sql` (every 5 minutes). A short-lived Graph Explorer token will expire within hours and the app will then show "Meta rejected the access token". Converting to a long-lived token first is advised.
 
+## Phase 6: Dashboard, creators, posts, leaderboard
+- [x] Migration 0008: `reel_metrics`, `creator_stats` views; `workspace_overview`, `views_over_time`, `posts_per_day` functions; format keyword columns in `workspace_settings`.
+- [x] `shared/metrics.ts` (status, badges 10k/1L/10L, eligibility, consistency, format suggestion) with unit tests.
+- [x] Dashboard (KPIs, 4 charts, latest posts), top-bar date range (7/30/90, IST), Creators stats table, Creator profile, Posts (filters, drawer, bulk tagging, suggestions), Leaderboard.
+- [x] `npm run test:metrics` 14/14: figures match a manual sum from the database.
+- Decision: format is tagged per post, never per creator. Caption keywords only *suggest*; a person confirms. The campaign-creator format is now just a default ("Varies per post").
+- Not done / notes: top-bar global search not wired; Posts payout column shows "—" until phase 7; screens not clicked through in a browser by me.
+
 ## Later phases
 2 Fetch script · 3 Creators and snapshots · 4 Campaigns · 5 Queue and cron · 6 Dashboard and posts · 7 Payouts · 8 Alerts · 9 Brand Viewer and share link · 10 Landing, security review, deploy. Also: Meta requirements list and System User plan.

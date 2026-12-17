@@ -15,6 +15,7 @@
     "test:campaigns": "node --env-file=.env.local --env-file=.env --import tsx scripts/campaign-test.ts",
     "sync:edge": "node --import tsx scripts/sync-edge.ts",
     "test:queue": "node --env-file=.env.local --env-file=.env --import tsx scripts/queue-test.ts",
+    "test:metrics": "node --env-file=.env.local --env-file=.env --import tsx scripts/metrics-test.ts",
     "test:rls": "node --env-file=.env.local --env-file=.env --import tsx scripts/rls-test.ts"
   },
   "dependencies": {
