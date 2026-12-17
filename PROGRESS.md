@@ -14,7 +14,7 @@
 ## What you must do by hand
 - [x] Hosted Supabase project exists (ref hwtcpbpmdtvhakojqmaj).
 - [x] `.env.local` created with the project URL and publishable key (public, safe in the browser).
-- [ ] **Paste `SUPABASE_SERVICE_ROLE_KEY` into `.env` yourself** (file exists, value empty). Used only by `npm run test:rls`.
+- [x] Service role key added to `.env` by you.
 - [x] Migrations 0001 and 0002 applied via the Supabase MCP (done by Claude).
 - [ ] Supabase dashboard, Auth, URL configuration: add `http://localhost:5173` as Site URL and redirect URL (for password reset).
 - [ ] For quick local testing, you may turn off "Confirm email" in Auth providers. Turn it back on before real use.
@@ -26,7 +26,7 @@
 - [x] App shell: sidebar, top bar, workspace switcher
 - [x] `scripts/rls-test.ts` (cross-workspace isolation, role limits, anon access)
 - [x] typecheck, lint, unit tests, build pass
-- [ ] **Blocked: `npm run test:rls` and browser check not yet run.** They need your Supabase project and keys.
+- [x] `npm run test:rls`: 12 of 12 checks passed against the hosted project; test data cleaned up (0 leftover rows).
 
 ## Later phases
 2 Fetch script · 3 Creators and snapshots · 4 Campaigns · 5 Queue and cron · 6 Dashboard and posts · 7 Payouts · 8 Alerts · 9 Brand Viewer and share link · 10 Landing, security review, deploy. Also: Meta requirements list and System User plan.
