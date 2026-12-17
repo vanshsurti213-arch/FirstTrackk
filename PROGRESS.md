@@ -12,10 +12,10 @@
 - Vercel and Git remote: held until phase 10.
 
 ## What you must do by hand
-- [ ] Create the hosted Supabase project.
-- [ ] Copy `.env.example` to `.env.local`: set `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`.
-- [ ] Create `.env` with `SUPABASE_SERVICE_ROLE_KEY` (used only by `npm run test:rls`).
-- [ ] Run `supabase/migrations/0001_auth_workspaces.sql` in the Supabase SQL editor.
+- [x] Hosted Supabase project exists (ref hwtcpbpmdtvhakojqmaj).
+- [x] `.env.local` created with the project URL and publishable key (public, safe in the browser).
+- [ ] **Paste `SUPABASE_SERVICE_ROLE_KEY` into `.env` yourself** (file exists, value empty). Used only by `npm run test:rls`.
+- [x] Migrations 0001 and 0002 applied via the Supabase MCP (done by Claude).
 - [ ] Supabase dashboard, Auth, URL configuration: add `http://localhost:5173` as Site URL and redirect URL (for password reset).
 - [ ] For quick local testing, you may turn off "Confirm email" in Auth providers. Turn it back on before real use.
 
