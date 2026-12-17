@@ -3,6 +3,8 @@ import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { BarSeries, ChartBox, LineSeries } from '@/components/charts'
 import { ViewBadge } from '@/components/Badges'
+import { useAlerts } from '@/hooks/useAlerts'
+import { AlertItem } from '@/pages/Alerts'
 import { useCampaigns } from '@/hooks/useCampaigns'
 import { useCreatorStats, useOverview, usePostsSeries, useReels, useViewsSeries } from '@/hooks/useMetrics'
 import { useDateRange } from '@/hooks/useDateRange'
@@ -28,6 +30,7 @@ export default function Dashboard() {
   const posts = usePostsSeries(from, to)
   const stats = useCreatorStats()
   const campaigns = useCampaigns()
+  const alerts = useAlerts(5)
   const latest = useReels({}, 0, 'posted_at', 8)
 
   if (overview.isLoading) return <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{Array.from({ length: 8 }, (_, i) => <div key={i} className="h-24 animate-pulse rounded-2xl bg-line/60" />)}</div>
@@ -95,8 +98,9 @@ export default function Dashboard() {
           </ul>
         </Card>
         <Card className="p-4">
-          <h3 className="font-bold">Alerts</h3>
-          <p className="mt-2 text-sm text-muted">No alerts yet. New posts, viral spikes, trial milestones and token warnings will appear here once alerts are switched on (a later phase).</p>
+          <div className="flex items-center justify-between"><h3 className="font-bold">Alerts</h3><Link to="/app/alerts" className="text-sm text-brand hover:underline">All alerts</Link></div>
+          {alerts.data?.length === 0 && <p className="mt-2 text-sm text-muted">No alerts yet. You will see new posts, viral spikes, warm-up posts, quiet creators and token warnings here.</p>}
+          <ul className="mt-1 divide-y divide-line/60 text-sm">{(alerts.data ?? []).map((a) => <AlertItem key={a.id} a={a} />)}</ul>
         </Card>
       </div>
     </div>

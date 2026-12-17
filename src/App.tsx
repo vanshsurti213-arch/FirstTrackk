@@ -11,6 +11,8 @@ import ForgotPassword from '@/pages/ForgotPassword'
 import ResetPassword from '@/pages/ResetPassword'
 import Dashboard from '@/pages/Dashboard'
 import Posts from '@/pages/Posts'
+import Alerts from '@/pages/Alerts'
+import SettingsPage from '@/pages/Settings'
 import Payments from '@/pages/Payments'
 import Leaderboard from '@/pages/Leaderboard'
 import CreatorProfile from '@/pages/CreatorProfile'
@@ -29,7 +31,7 @@ function RequireAuth({ children }: { children: React.ReactNode }) {
   return session ? <>{children}</> : <Navigate to="/login" replace />
 }
 
-const SECTIONS = ['team', 'settings']
+const SECTIONS = ['team']
 
 export default function App() {
   if (!isSupabaseConfigured) {
@@ -55,6 +57,8 @@ export default function App() {
               <Route path="/app" element={<RequireAuth><AppShell /></RequireAuth>}>
                 <Route index element={<Dashboard />} />
                 <Route path="posts" element={<Posts />} />
+                <Route path="alerts" element={<Alerts />} />
+                <Route path="settings" element={<SettingsPage />} />
                 <Route path="payments" element={<Payments />} />
                 <Route path="leaderboard" element={<Leaderboard />} />
                 <Route path="creators/:id" element={<CreatorProfile />} />

@@ -4,6 +4,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { fetchBusinessDiscovery } from './meta.ts'
 import { runTick } from './worker.ts'
+import { refreshTokenInfo } from './token.ts'
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
@@ -21,7 +22,9 @@ Deno.serve(async (req: Request) => {
 
   try {
     const result = await runTick({ sb, fetchHandle: (handle) => fetchBusinessDiscovery(handle, { token }) })
-    return json(result)
+    // At most every 6 hours: read the token's own expiry so the app can warn before it runs out.
+    const tokenCheck = await refreshTokenInfo(sb, token)
+    return json({ ...result, tokenCheck })
   } catch (e) {
     // Messages never contain the token: the Meta client redacts it, and it is not used anywhere else.
     return json({ error: (e as Error).message }, 500)

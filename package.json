@@ -17,6 +17,7 @@
     "test:queue": "node --env-file=.env.local --env-file=.env --import tsx scripts/queue-test.ts",
     "token:extend": "node --env-file=.env.local --env-file=.env --import tsx scripts/extend-token.ts",
     "probe:grid": "node --env-file=.env.local --env-file=.env --import tsx scripts/probe-grid.ts",
+    "test:alerts": "node --env-file=.env.local --env-file=.env --import tsx scripts/alerts-test.ts",
     "test:payouts": "node --env-file=.env.local --env-file=.env --import tsx scripts/payout-test.ts",
     "test:metrics": "node --env-file=.env.local --env-file=.env --import tsx scripts/metrics-test.ts",
     "test:rls": "node --env-file=.env.local --env-file=.env --import tsx scripts/rls-test.ts"

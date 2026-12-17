@@ -10,6 +10,10 @@ export interface QueueStatus {
   budget_per_hour: number
   token_status: 'unknown' | 'ok' | 'error'
   last_tick_at: string | null
+  token_checked_at: string | null
+  token_valid: boolean | null
+  token_expires_at: string | null
+  data_access_expires_at: string | null
 }
 
 export function useQueueStatus() {

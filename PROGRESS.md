@@ -117,5 +117,14 @@
 - `probe:grid`: Meta rejects `is_shared_to_feed` through Business Discovery (error 100). Non-grid reels cannot be detected automatically; they are tagged by hand.
 - Leftover fake test users from an interrupted queue test were removed from the hosted DB.
 
+## Phase 8: Alerts and token monitoring
+- [x] Migrations 0011-0013: `alerts` (unique per workspace + dedupe key, so no repeats; clients can only set `read_at`), `generate_alerts()` run by pg_cron every 5 minutes (service role only), token columns on `meta_rate_state`, `no_post_days` setting, faster `reel_metrics` warm-up flag.
+- [x] Alert types: new post (not on a creator's first import), viral spike (workspace threshold, once per post), warm-up post passed threshold, warm-up under threshold after 48h, creator silent for N days in an active campaign, account unreadable, token expiring (14/7/3/1 days, expired; whichever of token or data access ends first), token rejected.
+- [x] Token monitoring: `worker-tick` (deployed v6) reads the token's own expiry with `debug_token` at most every 6 hours (no app secret needed) and stores it. Settings shows it. The token is never shown.
+- [x] UI: bell with unread count, Alerts page (mark all read for Admin/Manager), Dashboard alerts card, Settings page (Meta connection, API health and queue, refresh frequency, viral threshold, no-post days, notification placeholders).
+- [x] `npm run test:alerts` 15 checks; shared `token.ts` unit-tested.
+- Not built: email, WhatsApp and Slack delivery (needs a provider; shown as placeholders). The unreadable alert fires once per creator.
+- Found by monitoring: the Supabase `META_ACCESS_TOKEN` secret expired at 22:00 UTC on 17 Dec 2026 (the old short-lived token), unlike the long-lived one in `.env`. It must be replaced by the user.
+
 ## Later phases
 2 Fetch script · 3 Creators and snapshots · 4 Campaigns · 5 Queue and cron · 6 Dashboard and posts · 7 Payouts · 8 Alerts · 9 Brand Viewer and share link · 10 Landing, security review, deploy. Also: Meta requirements list and System User plan.

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
-import { LayoutDashboard, Megaphone, Users, Film, Trophy, Wallet, UsersRound, Settings, LogOut, Menu } from 'lucide-react'
+import { LayoutDashboard, Megaphone, Users, Film, Trophy, Wallet, UsersRound, Settings, LogOut, Menu, Bell } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { cn } from '@/lib/utils'
 import { Logo } from './Logo'
@@ -8,6 +8,7 @@ import { Button } from './ui/button'
 import { WorkspaceSwitcher } from './WorkspaceSwitcher'
 import { useDateRange, type RangeDays } from '@/hooks/useDateRange'
 import { RefreshButton } from './RefreshButton'
+import { useUnreadAlertCount } from '@/hooks/useAlerts'
 
 const NAV = [
   { to: '/app', label: 'Dashboard', icon: LayoutDashboard, end: true },
@@ -48,6 +49,7 @@ export function AppShell() {
           <Button variant="ghost" size="sm" className="lg:hidden" aria-label="Menu" onClick={() => setOpen(!open)}><Menu size={18} /></Button>
           <WorkspaceSwitcher />
           <div className="ml-auto flex items-center gap-2">
+            <AlertBell />
             <RangeSelect />
             <RefreshButton />
             <Button variant="ghost" size="sm" onClick={async () => { await supabase.auth.signOut(); nav('/login') }}>
@@ -68,5 +70,15 @@ function RangeSelect() {
       onChange={(e) => setDays(Number(e.target.value) as RangeDays)}>
       <option value={7}>Last 7 days</option><option value={30}>Last 30 days</option><option value={90}>Last 90 days</option>
     </select>
+  )
+}
+
+function AlertBell() {
+  const { data } = useUnreadAlertCount()
+  return (
+    <NavLink to="/app/alerts" aria-label={data ? `Alerts, ${data} unread` : 'Alerts'} className="relative grid h-8 w-8 place-items-center rounded-lg text-ink hover:bg-brand-soft">
+      <Bell size={18} />
+      {!!data && <span className="absolute -right-1 -top-1 min-w-4 rounded-full bg-danger px-1 text-center text-[10px] font-bold leading-4 text-white">{data > 99 ? '99+' : data}</span>}
+    </NavLink>
   )
 }
