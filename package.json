@@ -12,6 +12,7 @@
     "fetch": "node --env-file=.env --import tsx scripts/fetch-handle.ts",
     "ingest": "node --env-file=.env.local --env-file=.env --import tsx scripts/ingest.ts",
     "test:ingest": "node --env-file=.env.local --env-file=.env --import tsx scripts/ingest-test.ts",
+    "test:campaigns": "node --env-file=.env.local --env-file=.env --import tsx scripts/campaign-test.ts",
     "test:rls": "node --env-file=.env.local --env-file=.env --import tsx scripts/rls-test.ts"
   },
   "dependencies": {

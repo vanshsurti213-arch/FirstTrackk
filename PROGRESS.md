@@ -59,5 +59,22 @@
 - Business Discovery pagination returns `paging.cursors.after` but **no `paging.next` link**. The cursor alone signals another page. Verified live: 69 posts took 2 pages.
 - Cost: `npm run ingest` fetches 2 calls per creator with more than 50 posts, so quota use is per page, not per creator.
 
+## Phase 4: Campaigns and reel assignment
+- [x] Migration 0004 (applied via MCP): campaigns, payout_rules (1:1, defaults 300/500/300 after 1,000 views, all in paise), campaign_creators (own format, cohort, pay rate), campaign_reels (assigned/excluded), `campaign_stats` totals view. RLS on all; composite keys stop links across workspaces.
+- [x] Totals = sum of last-known views of reels **assigned** to that campaign, computed in the database (`campaign_stats`) and by the same rule in the UI. Null views are skipped; nothing known gives "—", not 0.
+- [x] Campaigns list (status pills, views and posts progress bars), create/edit form (dates, targets, payout model, rates in rupees converted to paise, bonus tiers), detail with Overview, Creators, Posts, Leaderboard, Payouts (placeholder for phase 7), CSV export.
+- [x] Reel assignment: suggestions by the campaign's creators within the date range (IST days, end date inclusive). Nothing counts until assigned. Remove = "excluded" so it is not suggested again. Needs-review filter for untagged format or trial.
+- [x] Bulk-add handles inside a campaign (adds to the workspace too), and add existing creators.
+- [x] CSV export is protected against formula injection (`shared/csv.ts`, tested).
+- [x] `npm run test:campaigns`: 17 of 17 passed against the hosted DB, including the manual-sum check: 1,000 + 2,500 + 40,000 + 123 = 43,623 over 5 posts, and the total moving by exactly +500 when a reel's views change.
+- [x] Unit tests: 44 pass. `npm run test:rls`: 19 pass.
+- [ ] **Your check in the browser:** see the message. I have not clicked through the new screens myself.
+
+### Decisions to confirm
+- Archived (removed) reels still count toward campaign views, since their last views are kept. Say if you want them excluded.
+- Brand Viewer sees no campaign data yet (phase 9).
+- The Posts tab loads up to 1,000 reels per campaign. Fine for now; paging comes with the Posts screen in phase 6.
+- Payout bonus tiers apply on top of any model (highest tier only). Payout calculation itself is phase 7.
+
 ## Later phases
 2 Fetch script · 3 Creators and snapshots · 4 Campaigns · 5 Queue and cron · 6 Dashboard and posts · 7 Payouts · 8 Alerts · 9 Brand Viewer and share link · 10 Landing, security review, deploy. Also: Meta requirements list and System User plan.

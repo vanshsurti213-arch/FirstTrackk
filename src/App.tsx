@@ -12,6 +12,9 @@ import ResetPassword from '@/pages/ResetPassword'
 import AppHome from '@/pages/AppHome'
 import ComingSoon from '@/pages/ComingSoon'
 import Creators from '@/pages/Creators'
+import Campaigns from '@/pages/Campaigns'
+import CampaignForm from '@/pages/CampaignForm'
+import CampaignDetail from '@/pages/CampaignDetail'
 
 const queryClient = new QueryClient()
 
@@ -21,7 +24,7 @@ function RequireAuth({ children }: { children: React.ReactNode }) {
   return session ? <>{children}</> : <Navigate to="/login" replace />
 }
 
-const SECTIONS = ['campaigns', 'posts', 'leaderboard', 'payments', 'team', 'settings']
+const SECTIONS = ['posts', 'leaderboard', 'payments', 'team', 'settings']
 
 export default function App() {
   if (!isSupabaseConfigured) {
@@ -46,6 +49,10 @@ export default function App() {
               <Route path="/app" element={<RequireAuth><AppShell /></RequireAuth>}>
                 <Route index element={<AppHome />} />
                 <Route path="creators" element={<Creators />} />
+                <Route path="campaigns" element={<Campaigns />} />
+                <Route path="campaigns/new" element={<CampaignForm />} />
+                <Route path="campaigns/:id" element={<CampaignDetail />} />
+                <Route path="campaigns/:id/edit" element={<CampaignForm />} />
                 {SECTIONS.map((s) => (
                   <Route key={s} path={s} element={<ComingSoon title={s[0].toUpperCase() + s.slice(1)} />} />
                 ))}
