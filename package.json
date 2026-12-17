@@ -9,6 +9,7 @@
     "typecheck": "tsc -b --noEmit",
     "lint": "eslint .",
     "test": "vitest run",
+    "fetch": "node --env-file=.env --import tsx scripts/fetch-handle.ts",
     "test:rls": "node --env-file=.env.local --env-file=.env --import tsx scripts/rls-test.ts"
   },
   "dependencies": {

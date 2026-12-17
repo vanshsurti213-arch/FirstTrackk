@@ -28,5 +28,19 @@
 - [x] typecheck, lint, unit tests, build pass
 - [x] `npm run test:rls`: 12 of 12 checks passed against the hosted project; test data cleaned up (0 leftover rows).
 
+## Phase 2: Fetch script for one handle
+- [x] `shared/meta.ts`: Business Discovery client (pure TS, reusable in Edge Functions), error classification, usage-header parsing, retry with backoff, token redaction
+- [x] `npm run fetch -- <handle>` prints a table in IST; missing values show "—"
+- [x] 15 unit tests (429 and token errors are never `unreadable`; 5xx retried then `transient`; token never in output)
+- [x] Live run on @studyingwmanu: 50 posts, all fields returned, `media_product_type` = REELS (works, as the spec asked to test)
+- [ ] **Your check: compare 3 to 5 reels' views in the output with the Instagram grid.**
+
+### Findings (API vs spec)
+- `Authorization: Bearer` header works for Graph calls, so the token never goes in a URL.
+- A nonexistent or non-business handle returns Meta code 110, subcode 2207013, "Invalid user id". Only that is classed `unreadable`. A private account probably returns the same, which has not been tested. Treat the exact private/personal codes as unconfirmed until seen.
+- `x-app-usage` reads about 12% after only a few calls, so the 200/hour assumption needs measuring in phase 5, not trusting.
+- 69 posts exist and one call returns 50. Older posts need pagination (not built, matters for phase 3 and the 2-miss archive rule).
+- Reel views are for the creator's whole grid item (can include paid and cross-posted views), as the product copy says.
+
 ## Later phases
 2 Fetch script · 3 Creators and snapshots · 4 Campaigns · 5 Queue and cron · 6 Dashboard and posts · 7 Payouts · 8 Alerts · 9 Brand Viewer and share link · 10 Landing, security review, deploy. Also: Meta requirements list and System User plan.
