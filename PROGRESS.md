@@ -112,5 +112,10 @@
 - Assumption: warm-up is counted per creator per campaign (their first 2 posts assigned to that campaign).
 - **Auto-marking trial reels is NOT built.** Business Discovery probably returns only grid posts, so a non-grid reel may never be visible. `npm run probe:grid -- <handle>` tests whether Meta accepts `is_shared_to_feed` once the token is refreshed. Until then trial reels are tagged by hand (bulk tagging on Posts).
 
+## Token and cron (done)
+- Long-lived Meta token set in `.env` and the Supabase Edge Function secret by the user. `worker-tick` tested by hand: HTTP 200, 5 real creators fetched ok (usage ~13%). Cron `worker-tick` scheduled every 5 minutes (job 1).
+- `probe:grid`: Meta rejects `is_shared_to_feed` through Business Discovery (error 100). Non-grid reels cannot be detected automatically; they are tagged by hand.
+- Leftover fake test users from an interrupted queue test were removed from the hosted DB.
+
 ## Later phases
 2 Fetch script · 3 Creators and snapshots · 4 Campaigns · 5 Queue and cron · 6 Dashboard and posts · 7 Payouts · 8 Alerts · 9 Brand Viewer and share link · 10 Landing, security review, deploy. Also: Meta requirements list and System User plan.
