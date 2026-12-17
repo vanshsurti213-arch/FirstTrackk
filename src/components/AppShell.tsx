@@ -6,6 +6,7 @@ import { cn } from '@/lib/utils'
 import { Logo } from './Logo'
 import { Button } from './ui/button'
 import { WorkspaceSwitcher } from './WorkspaceSwitcher'
+import { RefreshButton } from './RefreshButton'
 
 const NAV = [
   { to: '/app', label: 'Dashboard', icon: LayoutDashboard, end: true },
@@ -45,7 +46,8 @@ export function AppShell() {
         <header className="sticky top-0 z-20 flex items-center gap-3 border-b border-line bg-surface/90 px-4 py-3 backdrop-blur">
           <Button variant="ghost" size="sm" className="lg:hidden" aria-label="Menu" onClick={() => setOpen(!open)}><Menu size={18} /></Button>
           <WorkspaceSwitcher />
-          <div className="ml-auto">
+          <div className="ml-auto flex items-center gap-2">
+            <RefreshButton />
             <Button variant="ghost" size="sm" onClick={async () => { await supabase.auth.signOut(); nav('/login') }}>
               <LogOut size={16} /> Log out
             </Button>

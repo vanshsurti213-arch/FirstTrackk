@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Upload, UserPlus } from 'lucide-react'
+import { RefreshCw, Upload, UserPlus } from 'lucide-react'
 import { parseHandles, type ParsedHandles } from '../../shared/handles'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input'
 import { Pill } from '@/components/ui/pill'
 import { useAddCreators, useCreators, type CreatorRow } from '@/hooks/useCreators'
 import { useWorkspace } from '@/hooks/useWorkspace'
+import { friendlyQueueError, useQueueStatus, useRefreshCreator } from '@/hooks/useQueue'
 import { canWrite } from '@/lib/roles'
 import { formatIST, num } from '@/lib/format'
 
@@ -74,6 +75,37 @@ function AddPanel({ mode, onClose }: { mode: 'add' | 'import'; onClose: () => vo
   )
 }
 
+function QueueBar() {
+  const { data } = useQueueStatus()
+  if (!data) return null
+  const paused = data.paused_until ? `Paused by Meta's rate limit until ${formatIST(data.paused_until)} IST. It resumes by itself.` : null
+  return (
+    <div className="mb-4 space-y-1 text-xs text-muted" aria-label="Queue status">
+      <p>
+        Queue: <b>{data.waiting}</b> waiting · Meta calls this hour: <b>{data.calls_last_hour}</b> of about {data.budget_per_hour}
+        {data.usage_percent !== null && <> · Meta usage {Math.round(data.usage_percent)}%</>}
+        {data.last_tick_at ? <> · last run {formatIST(data.last_tick_at)}</> : <> · the scheduler has not run yet</>}
+      </p>
+      {paused && <p role="status" className="font-semibold text-amber-700">{paused}</p>}
+      {data.token_status === 'error' && <p role="alert" className="font-semibold text-danger">Meta rejected the access token, so refreshing is paused. An Admin needs to update the token.</p>}
+    </div>
+  )
+}
+
+function RowRefresh({ id }: { id: string }) {
+  const r = useRefreshCreator()
+  const [msg, setMsg] = useState<string | null>(null)
+  return (
+    <span className="inline-flex items-center gap-1">
+      <Button variant="ghost" size="sm" aria-label="Refresh this creator" disabled={r.isPending}
+        onClick={async () => { setMsg(null); try { await r.mutateAsync(id); setMsg('Queued') } catch (e) { setMsg(friendlyQueueError(e)) } }}>
+        <RefreshCw size={14} />
+      </Button>
+      {msg && <span className="text-xs text-muted">{msg}</span>}
+    </span>
+  )
+}
+
 export default function Creators() {
   const { current } = useWorkspace()
   const { data, isLoading, error } = useCreators()
@@ -91,6 +123,7 @@ export default function Creators() {
           </div>
         )}
       </div>
+      <QueueBar />
       {panel && <AddPanel mode={panel} onClose={() => setPanel(null)} />}
 
       {isLoading && <div className="space-y-2">{[0, 1, 2].map((i) => <div key={i} className="h-12 animate-pulse rounded-xl bg-line/60" />)}</div>}
@@ -115,7 +148,7 @@ export default function Creators() {
             <thead className="border-b border-line text-left text-xs uppercase tracking-wide text-muted">
               <tr>
                 <th className="p-3">Creator</th><th className="p-3 text-right">Followers</th><th className="p-3 text-right">Media</th>
-                <th className="p-3 text-right">Posts tracked</th><th className="p-3">Status</th><th className="p-3">Last updated (IST)</th>
+                <th className="p-3 text-right">Posts tracked</th><th className="p-3">Status</th><th className="p-3">Last updated (IST)</th><th className="p-3" />
               </tr>
             </thead>
             <tbody>
@@ -132,6 +165,7 @@ export default function Creators() {
                     )}
                   </td>
                   <td className="p-3 text-muted">{formatIST(c.last_fetched_at)}</td>
+                  <td className="p-3 text-right">{writable && c.account_status !== 'unreadable' && <RowRefresh id={c.id} />}</td>
                 </tr>
               ))}
             </tbody>
