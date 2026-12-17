@@ -96,5 +96,14 @@
 - Decision: format is tagged per post, never per creator. Caption keywords only *suggest*; a person confirms. The campaign-creator format is now just a default ("Varies per post").
 - Not done / notes: top-bar global search not wired; Posts payout column shows "—" until phase 7; screens not clicked through in a browser by me.
 
+## Phase 7: Payouts and CSV
+- [x] Migration 0009: `payouts` (approved -> paid, views/amount/bonus frozen by trigger, server stamps approver and time, refuses untagged/removed/unassigned posts and trial posts under the threshold, refuses if live views differ from what the user saw); `creator_payment_details` (no table access; Admin-only RPCs; PAN and bank encrypted with a Vault key; UPI/GST/PAN formats validated).
+- [x] `shared/payout.ts`: `calcPayout` (per format, fixed, CPM with BigInt, creator override, bonus = highest tier only, trial from the threshold inclusive), `summarizeByCreator`. Unit tests include 999 / 1,000 / 1,001 views.
+- [x] Payouts tab in each campaign and a Payments page: pending / approved / paid, bulk approve, mark paid, withdraw approval (not once paid), manual TDS, invoice status, per-creator totals (approved and paid posts only), CSV export (formula-injection safe; Admin export also has UPI and GST, never PAN or bank).
+- [x] `npm run test:payouts` 13/13.
+- Decisions: bonus tier applies per post by that post's views. A creator's pay rate override replaces the per-video rate (per format and fixed). Format is only required in the per-format model. Deleting a campaign cascades and removes its payouts (even paid): worth blocking before launch.
+- Notes: creator profile Earnings still shows a placeholder; the Posts page eligibility pill still asks for a format under fixed/CPM; not clicked through in a browser by me.
+- New: `npm run token:extend` (short-lived to ~60 day Meta token; needs META_APP_ID and META_APP_SECRET in `.env`; never prints the token).
+
 ## Later phases
 2 Fetch script · 3 Creators and snapshots · 4 Campaigns · 5 Queue and cron · 6 Dashboard and posts · 7 Payouts · 8 Alerts · 9 Brand Viewer and share link · 10 Landing, security review, deploy. Also: Meta requirements list and System User plan.

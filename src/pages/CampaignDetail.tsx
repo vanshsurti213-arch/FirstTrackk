@@ -16,6 +16,7 @@ import { toCsv } from '../../shared/csv'
 import { formatPaise } from '../../shared/money'
 import { formatDate } from './campaign/dates'
 import { CampaignCreators } from './campaign/CampaignCreators'
+import { CampaignPayouts } from './campaign/CampaignPayouts'
 import { CampaignPosts } from './campaign/CampaignPosts'
 
 const TABS = ['overview', 'creators', 'posts', 'leaderboard', 'payouts'] as const
@@ -148,7 +149,7 @@ export default function CampaignDetail() {
         </Card>
       )}
 
-      {tab === 'payouts' && <Card className="p-6 text-sm text-muted">Payouts for this campaign (approval flow, TDS, export) are built in phase 7. The rules above are already saved.</Card>}
+      {tab === 'payouts' && <CampaignPayouts campaignId={c.id} campaignName={c.name} />}
     </div>
   )
 }
