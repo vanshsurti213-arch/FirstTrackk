@@ -6,7 +6,9 @@ Full spec: `docs/SPEC.md`. Status and decisions: `PROGRESS.md`. Read both before
 React + TS (Vite), Tailwind v4 + shadcn-style components, TanStack Query, React Router, Recharts, Supabase (hosted, no local Docker), Vercel (deploy in phase 10).
 
 ## Commands
-`npm run dev` · `npm run typecheck` · `npm run lint` · `npm test` · `npm run test:rls` (hits hosted Supabase; needs .env.local + .env)
+`npm run dev` · `npm run typecheck` · `npm run lint` · `npm test` · `npm run test:rls` · `npm run test:ingest` (real Meta + hosted Supabase) · `npm run ingest` · `npm run fetch -- <handle>`. Hosted-DB commands need .env.local + .env.
+
+Shared server/browser-safe code lives in `shared/`. Migrations are applied through the Supabase MCP and also saved in `supabase/migrations/`.
 
 ## Rules
 - Never put, print or log the Meta token or service role key. Server secrets only. Never ask the user to paste keys in chat.

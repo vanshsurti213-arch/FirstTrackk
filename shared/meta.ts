@@ -40,7 +40,20 @@ export type FetchFailureKind =
   | 'unknown' // unrecognised Meta error: NEVER mark Unreadable, needs a human look
 
 export type FetchResult =
-  | { ok: true; profile: CreatorProfile; reels: Reel[]; usage: Usage; rawFieldsSeen: string[] }
+  | {
+      ok: true
+      profile: CreatorProfile
+      reels: Reel[]
+      usage: Usage
+      rawFieldsSeen: string[]
+      pages: number
+      /** True when Meta said there are no more pages. False when we stopped early (page cap or a later-page error). */
+      complete: boolean
+      /** Timestamp of the oldest post fetched. Posts older than this were NOT in the fetched window. */
+      oldestPostedAt: string | null
+      /** Set when a later page failed; the first page(s) are still returned. */
+      partialError: { kind: FetchFailureKind; message: string } | null
+    }
   | {
       ok: false
       kind: FetchFailureKind
@@ -132,6 +145,8 @@ export interface FetchOptions {
   fetchImpl?: typeof fetch
   sleep?: (ms: number) => Promise<void>
   maxRetries?: number
+  /** Pages of `limit` posts to fetch at most. Default 2 (100 posts). Each page costs one API call. */
+  maxPages?: number
 }
 
 function num(v: unknown): number | null {
@@ -157,24 +172,24 @@ export function normaliseReel(m: Record<string, unknown>): Reel | null {
   }
 }
 
-export async function fetchBusinessDiscovery(handle: string, opts: FetchOptions): Promise<FetchResult> {
-  const clean = handle.trim().replace(/^@/, '')
-  const emptyUsage: Usage = { maxPercent: null, raw: {} }
-  if (!/^[A-Za-z0-9._]{1,30}$/.test(clean)) {
-    return { ok: false, kind: 'unknown', message: 'Invalid Instagram handle format', metaCode: null, metaSubcode: null, retryAfterSec: null, usage: emptyUsage }
-  }
+type PageResult =
+  | { ok: true; bd: Record<string, unknown>; usage: Usage }
+  | Extract<FetchResult, { ok: false }>
+
+async function fetchPage(clean: string, after: string | null, opts: FetchOptions): Promise<PageResult> {
   const doFetch = opts.fetchImpl ?? fetch
   const sleep = opts.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)))
   const maxRetries = opts.maxRetries ?? 3
   const limit = opts.limit ?? 50
+  const afterPart = after ? `.after(${after})` : ''
   const fields =
     `business_discovery.username(${clean}){username,followers_count,media_count,` +
-    `media.limit(${limit}){${MEDIA_FIELDS}}}`
+    `media.limit(${limit})${afterPart}{${MEDIA_FIELDS}}}`
   const url =
     `https://graph.facebook.com/${GRAPH_VERSION}/${opts.igBusinessId ?? DEFAULT_IG_BUSINESS_ID}` +
     `?fields=${encodeURIComponent(fields)}`
 
-  let lastUsage = emptyUsage
+  let lastUsage: Usage = { maxPercent: null, raw: {} }
   for (let attempt = 0; ; attempt++) {
     let res: Response
     try {
@@ -196,16 +211,7 @@ export async function fetchBusinessDiscovery(handle: string, opts: FetchOptions)
       if (!bd) {
         return { ok: false, kind: 'unknown', message: 'Response had no business_discovery object', metaCode: null, metaSubcode: null, retryAfterSec: null, usage: lastUsage }
       }
-      const mediaData = ((bd.media as { data?: unknown[] } | undefined)?.data ?? []) as Record<string, unknown>[]
-      const seen = new Set<string>()
-      for (const m of mediaData) for (const [k, v] of Object.entries(m)) if (v !== null && v !== undefined) seen.add(k)
-      return {
-        ok: true,
-        profile: { username: str(bd.username) ?? clean, followersCount: num(bd.followers_count), mediaCount: num(bd.media_count) },
-        reels: mediaData.map(normaliseReel).filter((r): r is Reel => r !== null),
-        usage: lastUsage,
-        rawFieldsSeen: [...seen].sort(),
-      }
+      return { ok: true, bd, usage: lastUsage }
     }
 
     const errBody = (body ?? null) as MetaErrorBody | null
@@ -222,5 +228,62 @@ export async function fetchBusinessDiscovery(handle: string, opts: FetchOptions)
       retryAfterSec: kind === 'rate_limited' ? (Number.isFinite(retryHeader) && retryHeader > 0 ? retryHeader : 600) : null,
       usage: lastUsage,
     }
+  }
+}
+
+export async function fetchBusinessDiscovery(handle: string, opts: FetchOptions): Promise<FetchResult> {
+  const clean = handle.trim().replace(/^@/, '').toLowerCase()
+  const emptyUsage: Usage = { maxPercent: null, raw: {} }
+  if (!/^[a-z0-9._]{1,30}$/.test(clean)) {
+    return { ok: false, kind: 'unknown', message: 'Invalid Instagram handle format', metaCode: null, metaSubcode: null, retryAfterSec: null, usage: emptyUsage }
+  }
+  const maxPages = Math.max(1, opts.maxPages ?? 2)
+
+  const first = await fetchPage(clean, null, opts)
+  if (!first.ok) return first
+
+  const bd0 = first.bd
+  const profile: CreatorProfile = {
+    username: str(bd0.username) ?? clean,
+    followersCount: num(bd0.followers_count),
+    mediaCount: num(bd0.media_count),
+  }
+  const reels: Reel[] = []
+  const seenIds = new Set<string>()
+  const seenFields = new Set<string>()
+  let usage = first.usage
+  let pages = 0
+  let complete = false
+  let partialError: { kind: FetchFailureKind; message: string } | null = null
+  let current: PageResult = first
+
+  for (;;) {
+    if (!current.ok) {
+      partialError = { kind: current.kind, message: current.message }
+      break
+    }
+    pages++
+    usage = current.usage
+    const media = current.bd.media as { data?: unknown[]; paging?: { next?: string; cursors?: { after?: string } } } | undefined
+    const data = (media?.data ?? []) as Record<string, unknown>[]
+    for (const m of data) {
+      for (const [k, v] of Object.entries(m)) if (v !== null && v !== undefined) seenFields.add(k)
+      const r = normaliseReel(m)
+      if (r && !seenIds.has(r.igMediaId)) { seenIds.add(r.igMediaId); reels.push(r) }
+    }
+    // Business Discovery returns paging.cursors.after but no paging.next link (verified live),
+    // so the cursor itself signals more pages. An empty page also ends the walk.
+    const cursor = data.length > 0 ? media?.paging?.cursors?.after ?? null : null
+    if (!cursor) { complete = true; break }
+    if (pages >= maxPages) break
+    if (shouldSlowDown(usage)) break // near the quota: stop paging, the window is reported as incomplete
+    current = await fetchPage(clean, cursor, opts)
+  }
+
+  const times = reels.map((r) => r.postedAt).filter((t): t is string => t !== null).sort()
+  return {
+    ok: true, profile, reels, usage, pages, complete, partialError,
+    rawFieldsSeen: [...seenFields].sort(),
+    oldestPostedAt: times[0] ?? null,
   }
 }

@@ -103,6 +103,73 @@ try {
     const { data: bView } = await b.client.from('workspaces').select('id').eq('id', id as string)
     assert.equal(bView?.length, 0)
   })
+  // ---- Phase 3 tables: creators, reels, snapshots, logs
+  const { data: cA } = await admin.from('creators').insert({ workspace_id: wsA, ig_handle: 'rls_creator_a' }).select('id').single()
+  const { data: rA } = await admin.from('reels').insert({ workspace_id: wsA, creator_id: cA!.id, ig_media_id: 'rls_reel_a', latest_views: 5 }).select('id').single()
+  await admin.from('reel_snapshots').insert({ workspace_id: wsA, reel_id: rA!.id, view_count: 5 })
+  await admin.from('creator_snapshots').insert({ workspace_id: wsA, creator_id: cA!.id, followers_count: 9 })
+  await admin.from('fetch_logs').insert({ workspace_id: wsA, creator_id: cA!.id, handle: 'rls_creator_a', ok: true, kind: 'ok' })
+  const tables = ['creators', 'reels', 'reel_snapshots', 'creator_snapshots', 'fetch_logs']
+
+  await check('A (admin of A) reads own creators/reels/snapshots/logs', async () => {
+    for (const t of tables) {
+      const { data, error } = await a.client.from(t).select('id').eq('workspace_id', wsA)
+      assert.ifError(error); assert.equal(data?.length, 1, t)
+    }
+  })
+  await check('Workspace B admin cannot read any of A\'s phase 3 tables', async () => {
+    const b2 = await makeUser('b2')
+    const { data: m } = await b2.client.from('team_members').select('workspace_id').single()
+    assert.notEqual(m?.workspace_id, wsA)
+    for (const t of tables) {
+      const { data } = await b2.client.from(t).select('id').eq('workspace_id', wsA)
+      assert.equal(data?.length ?? 0, 0, t)
+    }
+  })
+  await check('viewer can read creators but cannot add one', async () => {
+    const r = await b.client.from('creators').select('id').eq('workspace_id', wsA)
+    assert.equal(r.data?.length, 1)
+    const ins = await b.client.from('creators').insert({ workspace_id: wsA, ig_handle: 'viewer_added' })
+    assert.ok(ins.error, 'viewer insert should fail')
+  })
+  await check('brand_viewer cannot read creators, reels or snapshots (phase 9 adds assigned-campaign access)', async () => {
+    await admin.from('team_members').update({ role: 'brand_viewer' }).eq('workspace_id', wsA).eq('user_id', b.id)
+    for (const t of tables) {
+      const { data } = await b.client.from(t).select('id').eq('workspace_id', wsA)
+      assert.equal(data?.length ?? 0, 0, t)
+    }
+  })
+  await check('manager can add a creator and tag a reel, but cannot edit metrics or write snapshots', async () => {
+    await admin.from('team_members').update({ role: 'manager' }).eq('workspace_id', wsA).eq('user_id', b.id)
+    const ins = await b.client.from('creators').insert({ workspace_id: wsA, ig_handle: 'manager_added', created_by: b.id })
+    assert.ifError(ins.error)
+    const tag = await b.client.from('reels').update({ format: 'reaction', is_trial: true }).eq('id', rA!.id).select()
+    assert.equal(tag.data?.length, 1)
+    const views = await b.client.from('reels').update({ latest_views: 999999 }).eq('id', rA!.id)
+    assert.ok(views.error, 'metric update should be denied by column grants')
+    const fol = await b.client.from('creators').update({ followers_count: 1 }).eq('id', cA!.id)
+    assert.ok(fol.error, 'follower update should be denied')
+    const snap = await b.client.from('reel_snapshots').insert({ workspace_id: wsA, reel_id: rA!.id, view_count: 1 })
+    assert.ok(snap.error, 'client snapshot insert should be denied')
+    const log = await b.client.from('fetch_logs').insert({ workspace_id: wsA, handle: 'x', ok: true, kind: 'ok' })
+    assert.ok(log.error, 'client log insert should be denied')
+  })
+  await check('bulk import via upsert ignoreDuplicates skips existing handles (as the app does)', async () => {
+    const up = (handles: string[]) => a.client.from('creators')
+      .upsert(handles.map((h) => ({ workspace_id: wsA, ig_handle: h, created_by: a.id })), { onConflict: 'workspace_id,ig_handle', ignoreDuplicates: true })
+      .select('id')
+    const r1 = await up(['imp_x', 'imp_y']); assert.ifError(r1.error); assert.equal(r1.data?.length, 2)
+    const r2 = await up(['imp_y', 'imp_z']); assert.ifError(r2.error); assert.equal(r2.data?.length, 1)
+    const { count } = await a.client.from('creators').select('*', { count: 'exact', head: true }).eq('ig_handle', 'imp_y')
+    assert.equal(count, 1)
+  })
+  await check('manager cannot add a creator to another workspace', async () => {
+    const { data: wsBofB } = await b.client.from('team_members').select('workspace_id').neq('workspace_id', wsA)
+    const other = wsBofB?.[0]?.workspace_id as string
+    const ins = await a.client.from('creators').insert({ workspace_id: other, ig_handle: 'cross_ws' })
+    assert.ok(ins.error, 'cross-workspace insert should fail')
+  })
+
   await check('anonymous client sees nothing', async () => {
     const anonClient = createClient(url!, anon!, { auth: { persistSession: false } })
     const { data } = await anonClient.from('workspaces').select('id')

@@ -11,6 +11,7 @@ import ForgotPassword from '@/pages/ForgotPassword'
 import ResetPassword from '@/pages/ResetPassword'
 import AppHome from '@/pages/AppHome'
 import ComingSoon from '@/pages/ComingSoon'
+import Creators from '@/pages/Creators'
 
 const queryClient = new QueryClient()
 
@@ -20,7 +21,7 @@ function RequireAuth({ children }: { children: React.ReactNode }) {
   return session ? <>{children}</> : <Navigate to="/login" replace />
 }
 
-const SECTIONS = ['campaigns', 'creators', 'posts', 'leaderboard', 'payments', 'team', 'settings']
+const SECTIONS = ['campaigns', 'posts', 'leaderboard', 'payments', 'team', 'settings']
 
 export default function App() {
   if (!isSupabaseConfigured) {
@@ -44,6 +45,7 @@ export default function App() {
               <Route path="/reset-password" element={<ResetPassword />} />
               <Route path="/app" element={<RequireAuth><AppShell /></RequireAuth>}>
                 <Route index element={<AppHome />} />
+                <Route path="creators" element={<Creators />} />
                 {SECTIONS.map((s) => (
                   <Route key={s} path={s} element={<ComingSoon title={s[0].toUpperCase() + s.slice(1)} />} />
                 ))}

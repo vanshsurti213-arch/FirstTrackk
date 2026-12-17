@@ -80,3 +80,32 @@ describe('fetchBusinessDiscovery', () => {
     expect(redact('Bearer abc.def', undefined)).toBe('Bearer [redacted]')
   })
 })
+
+describe('pagination', () => {
+  const page = (ids: string[], next?: string, h: Record<string, string> = {}) =>
+    json(200, { business_discovery: { username: 'abc', followers_count: 1, media_count: 3, media: { data: ids.map((id, i) => ({ id, timestamp: `2026-12-0${i + 1}T00:00:00+0000`, view_count: 1 })), paging: next ? { cursors: { after: next } } : { cursors: {} } } } }, h)
+
+  it('follows the cursor and reports complete', async () => {
+    const urls: string[] = []
+    const res = await fetchBusinessDiscovery('abc', { token: TOKEN, sleep: noSleep, fetchImpl: async (u) => { urls.push(decodeURIComponent(String(u))); return urls.length === 1 ? page(['1', '2'], 'CUR1') : page(['3']) } })
+    expect(res.ok).toBe(true)
+    if (res.ok) { expect(res.reels.map((r) => r.igMediaId)).toEqual(['1', '2', '3']); expect(res.pages).toBe(2); expect(res.complete).toBe(true) }
+    expect(urls[1]).toContain('.after(CUR1)')
+  })
+  it('stops at maxPages and reports an incomplete window with the oldest post', async () => {
+    const res = await fetchBusinessDiscovery('abc', { token: TOKEN, sleep: noSleep, maxPages: 1, fetchImpl: async () => page(['1', '2'], 'CUR1') })
+    if (res.ok) { expect(res.complete).toBe(false); expect(res.pages).toBe(1); expect(res.oldestPostedAt).toBe('2026-12-01T00:00:00+0000') }
+  })
+  it('keeps page 1 when page 2 is rate limited, and says so', async () => {
+    let n = 0
+    const res = await fetchBusinessDiscovery('abc', { token: TOKEN, sleep: noSleep, fetchImpl: async () => (++n === 1 ? page(['1'], 'CUR1') : json(429, { error: { code: 4 } })) })
+    expect(res.ok).toBe(true)
+    if (res.ok) { expect(res.complete).toBe(false); expect(res.partialError?.kind).toBe('rate_limited'); expect(res.reels).toHaveLength(1) }
+  })
+  it('stops paging near the quota', async () => {
+    let n = 0
+    const res = await fetchBusinessDiscovery('abc', { token: TOKEN, sleep: noSleep, fetchImpl: async () => { n++; return page(['1'], 'CUR1', { 'x-app-usage': '{"call_count":90}' }) } })
+    expect(n).toBe(1)
+    if (res.ok) expect(res.complete).toBe(false)
+  })
+})

@@ -42,5 +42,22 @@
 - 69 posts exist and one call returns 50. Older posts need pagination (not built, matters for phase 3 and the 2-miss archive rule).
 - Reel views are for the creator's whole grid item (can include paid and cross-posted views), as the product copy says.
 
+## Phase 3: Creators, import, snapshots, pagination
+- [x] Migration 0003 (applied via MCP): creators, reels, reel_snapshots, creator_snapshots, fetch_logs. RLS on all. Brand Viewer excluded until phase 9.
+- [x] Snapshots append-only: trigger rejects UPDATE and direct DELETE (cascade deletes still work); browsers have SELECT only.
+- [x] Column grants: browsers can only add a handle, edit notes, delete a creator and tag reels (format, is_trial). Metrics, status and snapshots are written by the service role only.
+- [x] Pagination in `shared/meta.ts` (default 2 pages = 100 posts, `maxPages` configurable). Reports `complete` and `oldestPostedAt`; stops near 80% quota; keeps page 1 if page 2 fails.
+- [x] `shared/ingest.ts`: upserts reels (user tags never overwritten, null metrics keep last value), appends snapshots, 2-miss archive rule limited to the fetched window, Unreadable only on account-level errors.
+- [x] `shared/handles.ts`: paste or CSV parsing (header detection, @, URLs, dedupe, invalid report).
+- [x] Creators page: add by handle, paste or CSV import with preview, table, empty state, skeleton, "—" for missing, IST.
+- [x] `npm run test:ingest` (real Meta + hosted DB): all 10 checks passed, including 2 runs = 2 snapshots per reel, no duplicate reels, 2-miss archive keeps last views, tags survive, rate-limit and token errors do not mark Unreadable, append-only enforced.
+- [x] `npm run test:rls` extended to the new tables: 19 checks passed.
+- [ ] **Your check in the browser:** see below.
+- Not built yet (by design): the Refresh button, queue and cron are phase 5. Until then, data is pulled by `npm run ingest`.
+
+### Findings (API vs docs)
+- Business Discovery pagination returns `paging.cursors.after` but **no `paging.next` link**. The cursor alone signals another page. Verified live: 69 posts took 2 pages.
+- Cost: `npm run ingest` fetches 2 calls per creator with more than 50 posts, so quota use is per page, not per creator.
+
 ## Later phases
 2 Fetch script · 3 Creators and snapshots · 4 Campaigns · 5 Queue and cron · 6 Dashboard and posts · 7 Payouts · 8 Alerts · 9 Brand Viewer and share link · 10 Landing, security review, deploy. Also: Meta requirements list and System User plan.
