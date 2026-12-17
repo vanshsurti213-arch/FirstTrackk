@@ -35,7 +35,7 @@ const ok = <T>(r: { data: T; error: { message: string } | null }) => { assert.if
 
 const okResult = (handle: string, pct = 10): FetchResult => ({
   ok: true, profile: { username: handle, followersCount: 10, mediaCount: 1 },
-  reels: [{ igMediaId: `${handle}_1`, caption: null, mediaType: 'VIDEO', productType: 'REELS', permalink: null, postedAt: new Date().toISOString(), likeCount: 1, commentsCount: 1, viewCount: 100 }],
+  reels: [{ igMediaId: `${handle}_1`, caption: null, mediaType: 'VIDEO', productType: 'REELS', permalink: null, postedAt: new Date(Date.now() - 30 * 86400000).toISOString(), likeCount: 1, commentsCount: 1, viewCount: 100 }],
   usage: { maxPercent: pct, raw: {} }, rawFieldsSeen: [], pages: 1, complete: true, oldestPostedAt: null, partialError: null,
 })
 const failResult = (kind: 'rate_limited' | 'token_error' | 'unreadable' | 'transient'): FetchResult => ({
@@ -173,6 +173,8 @@ try {
   })
   await check('an unreadable result marks Unreadable, with a recheck about 24h out', async () => {
     await resetState()
+    // Only p_t3 may be due; the fake fetcher answers 'unreadable' for every handle it is asked about.
+    await admin.from('creators').update({ next_fetch_at: new Date(Date.now() + 3600_000).toISOString() }).eq('workspace_id', w2.ws)
     await admin.from('creators').update({ next_fetch_at: past() }).eq('id', pT3)
     await tick(async () => failResult('unreadable'), () => new Date(), { workspaceIds: [w2.ws] })
     const row = ok(await admin.from('creators').select('account_status, next_fetch_at').eq('id', pT3).single())

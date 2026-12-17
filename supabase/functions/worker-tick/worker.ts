@@ -126,6 +126,8 @@ export async function runTick(deps: TickDeps): Promise<TickResult> {
 
     if (rateLimited) {
       consecutive += 1
+      // The pause governs now. A 100% reading taken while throttled must not keep the queue stopped after the pause ends.
+      usage = null; usageAt = null
       const retry = res.ok ? 600 : res.retryAfterSec
       pausedUntil = new Date(at.getTime() + backoffSeconds(consecutive, retry) * 1000).toISOString()
       stoppedBecause = `rate limited: paused until ${pausedUntil}`
