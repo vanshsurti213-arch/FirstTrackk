@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { NavLink, Outlet, useNavigate } from 'react-router-dom'
+import { Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { LayoutDashboard, Megaphone, Users, Film, Trophy, Wallet, UsersRound, Settings, LogOut, Menu, Bell } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { cn } from '@/lib/utils'
@@ -8,6 +8,7 @@ import { Button } from './ui/button'
 import { WorkspaceSwitcher } from './WorkspaceSwitcher'
 import { useDateRange, type RangeDays } from '@/hooks/useDateRange'
 import { RefreshButton } from './RefreshButton'
+import { useWorkspace } from '@/hooks/useWorkspace'
 import { useUnreadAlertCount } from '@/hooks/useAlerts'
 
 const NAV = [
@@ -23,7 +24,12 @@ const NAV = [
 
 export function AppShell() {
   const nav = useNavigate()
+  const { current } = useWorkspace()
+  const loc = useLocation()
+  const brand = current?.role === 'brand_viewer'
+  const items = brand ? NAV.filter((n) => n.to === '/app/campaigns') : NAV
   const [open, setOpen] = useState(false)
+  if (brand && !loc.pathname.startsWith('/app/campaigns')) return <Navigate to="/app/campaigns" replace />
 
   return (
     <div className="min-h-screen lg:flex">
@@ -33,7 +39,7 @@ export function AppShell() {
       )}>
         <div className="mb-6 px-2"><Logo /></div>
         <nav className="space-y-1">
-          {NAV.map(({ to, label, icon: Icon, end }) => (
+          {items.map(({ to, label, icon: Icon, end }) => (
             <NavLink key={to} to={to} end={end} onClick={() => setOpen(false)}
               className={({ isActive }) => cn(
                 'flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-semibold',
@@ -49,9 +55,9 @@ export function AppShell() {
           <Button variant="ghost" size="sm" className="lg:hidden" aria-label="Menu" onClick={() => setOpen(!open)}><Menu size={18} /></Button>
           <WorkspaceSwitcher />
           <div className="ml-auto flex items-center gap-2">
-            <AlertBell />
+            {!brand && <><AlertBell />
             <RangeSelect />
-            <RefreshButton />
+            <RefreshButton /></>}
             <Button variant="ghost" size="sm" onClick={async () => { await supabase.auth.signOut(); nav('/login') }}>
               <LogOut size={16} /> Log out
             </Button>

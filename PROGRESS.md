@@ -126,5 +126,15 @@
 - Not built: email, WhatsApp and Slack delivery (needs a provider; shown as placeholders). The unreadable alert fires once per creator.
 - Found by monitoring: the Supabase `META_ACCESS_TOKEN` secret expired at 22:00 UTC on 17 Dec 2026 (the old short-lived token), unlike the long-lived one in `.env`. It must be replaced by the user.
 
+## Phase 9: Brand Viewer access and share link
+- [x] Migration 0014. Brand Viewers and share-link visitors never read tables: they get one read-only **campaign report** (totals, creators, posts, 30-day views chart) from security-definer functions. It holds no payouts, payment details, notes, formats or other campaigns.
+- [x] `campaign_access` (which Brand Viewer sees which campaign; only users who are Brand Viewers can be assigned). A Brand Viewer can no longer read the team list or workspace settings.
+- [x] `share_links`: token shown once, only its SHA-256 hash is stored; 1 to 90 days; revoke at once; max 20 active per campaign; view count and last opened; unknown, revoked and expired tokens all answer the same (nothing).
+- [x] A workspace always keeps at least one Admin (database trigger).
+- [x] Team page (invite by email through the `invite-member` Edge Function using Supabase's built-in invite; change role; remove), campaign Sharing tab (links, Brand Viewer access), Brand Viewer screens (only Campaigns), public `/share/:token` page (no login, noindex).
+- [x] `npm run test:brand` (24 checks).
+- Notes: a new invitee's empty personal workspace is removed so they land in the invited one. Supabase's built-in email has a low hourly limit. A deleted campaign deletes its links. Public links need the SPA fallback rewrite on Vercel in phase 10.
+- Not tested for real: an actual invite email (it would email a real address).
+
 ## Later phases
 2 Fetch script · 3 Creators and snapshots · 4 Campaigns · 5 Queue and cron · 6 Dashboard and posts · 7 Payouts · 8 Alerts · 9 Brand Viewer and share link · 10 Landing, security review, deploy. Also: Meta requirements list and System User plan.

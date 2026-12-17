@@ -16,12 +16,13 @@ import { toCsv } from '../../shared/csv'
 import { formatPaise } from '../../shared/money'
 import { formatDate } from './campaign/dates'
 import { CampaignCreators } from './campaign/CampaignCreators'
+import { CampaignSharing } from './campaign/CampaignSharing'
 import { CampaignPayouts } from './campaign/CampaignPayouts'
 import { CampaignPosts } from './campaign/CampaignPosts'
 
-const TABS = ['overview', 'creators', 'posts', 'leaderboard', 'payouts'] as const
+const TABS = ['overview', 'creators', 'posts', 'leaderboard', 'payouts', 'sharing'] as const
 type Tab = (typeof TABS)[number]
-const TAB_LABEL: Record<Tab, string> = { overview: 'Overview', creators: 'Creators', posts: 'Posts', leaderboard: 'Leaderboard', payouts: 'Payouts' }
+const TAB_LABEL: Record<Tab, string> = { overview: 'Overview', creators: 'Creators', posts: 'Posts', leaderboard: 'Leaderboard', payouts: 'Payouts', sharing: 'Sharing' }
 
 function Stat({ label, value, sub }: { label: string; value: string; sub?: string }) {
   return (
@@ -92,7 +93,7 @@ export default function CampaignDetail() {
       </div>
 
       <div className="sticky top-[57px] z-10 -mx-4 mb-4 flex gap-1 overflow-x-auto border-b border-line bg-cream/95 px-4 backdrop-blur sm:-mx-6 sm:px-6">
-        {TABS.map((t) => (
+        {TABS.filter((t) => t !== 'sharing' || writable).map((t) => (
           <button key={t} onClick={() => setTab(t)} className={`whitespace-nowrap border-b-2 px-3 py-2 text-sm font-semibold ${tab === t ? 'border-brand text-brand' : 'border-transparent text-muted hover:text-ink'}`}>
             {TAB_LABEL[t]}{t === 'posts' && derived.suggestions.length > 0 && <span className="ml-1.5 rounded-full bg-brand px-1.5 py-0.5 text-[10px] text-white">{derived.suggestions.length}</span>}
           </button>
@@ -149,6 +150,7 @@ export default function CampaignDetail() {
         </Card>
       )}
 
+      {tab === 'sharing' && <CampaignSharing campaignId={c.id} />}
       {tab === 'payouts' && <CampaignPayouts campaignId={c.id} campaignName={c.name} />}
     </div>
   )

@@ -1,7 +1,7 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { AuthProvider, useAuth } from '@/hooks/useAuth'
-import { WorkspaceProvider } from '@/hooks/useWorkspace'
+import { WorkspaceProvider, useWorkspace } from '@/hooks/useWorkspace'
 import { isSupabaseConfigured } from '@/lib/supabase'
 import { AppShell } from '@/components/AppShell'
 import Landing from '@/pages/Landing'
@@ -13,6 +13,9 @@ import Dashboard from '@/pages/Dashboard'
 import Posts from '@/pages/Posts'
 import Alerts from '@/pages/Alerts'
 import SettingsPage from '@/pages/Settings'
+import Team from '@/pages/Team'
+import SharedReport from '@/pages/SharedReport'
+import { BrandCampaignList, BrandCampaignReport } from '@/pages/BrandCampaigns'
 import Payments from '@/pages/Payments'
 import Leaderboard from '@/pages/Leaderboard'
 import CreatorProfile from '@/pages/CreatorProfile'
@@ -31,7 +34,13 @@ function RequireAuth({ children }: { children: React.ReactNode }) {
   return session ? <>{children}</> : <Navigate to="/login" replace />
 }
 
-const SECTIONS = ['team']
+/** Brand Viewers get a read-only report instead of the staff screens. */
+function ByRole({ staff, brand }: { staff: React.ReactNode; brand: React.ReactNode }) {
+  const { current } = useWorkspace()
+  return <>{current?.role === 'brand_viewer' ? brand : staff}</>
+}
+
+const SECTIONS: string[] = []
 
 export default function App() {
   if (!isSupabaseConfigured) {
@@ -50,6 +59,7 @@ export default function App() {
           <BrowserRouter>
             <Routes>
               <Route path="/" element={<Landing />} />
+              <Route path="/share/:token" element={<SharedReport />} />
               <Route path="/login" element={<Login />} />
               <Route path="/signup" element={<Signup />} />
               <Route path="/forgot-password" element={<ForgotPassword />} />
@@ -63,9 +73,10 @@ export default function App() {
                 <Route path="leaderboard" element={<Leaderboard />} />
                 <Route path="creators/:id" element={<CreatorProfile />} />
                 <Route path="creators" element={<Creators />} />
-                <Route path="campaigns" element={<Campaigns />} />
+                <Route path="campaigns" element={<ByRole staff={<Campaigns />} brand={<BrandCampaignList />} />} />
+                <Route path="team" element={<Team />} />
                 <Route path="campaigns/new" element={<CampaignForm />} />
-                <Route path="campaigns/:id" element={<CampaignDetail />} />
+                <Route path="campaigns/:id" element={<ByRole staff={<CampaignDetail />} brand={<BrandCampaignReport />} />} />
                 <Route path="campaigns/:id/edit" element={<CampaignForm />} />
                 {SECTIONS.map((s) => (
                   <Route key={s} path={s} element={<ComingSoon title={s[0].toUpperCase() + s.slice(1)} />} />
