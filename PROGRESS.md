@@ -138,3 +138,10 @@
 
 ## Later phases
 2 Fetch script · 3 Creators and snapshots · 4 Campaigns · 5 Queue and cron · 6 Dashboard and posts · 7 Payouts · 8 Alerts · 9 Brand Viewer and share link · 10 Landing, security review, deploy. Also: Meta requirements list and System User plan.
+
+
+## Phase 10: landing, legal, security, deploy prep (DONE)
+- Renamed to FirstTrackk. New landing page (only `public/logo.png` as imagery, CSS product preview labeled as illustration).
+- Draft /privacy, /terms, /data-deletion (owner review needed, set `VITE_CONTACT_EMAIL`).
+- `vercel.json` (SPA rewrite, CSP and security headers). Docs: `docs/SECURITY.md`, `docs/META.md`, `docs/DEPLOY.md`.
+- User actions: enable leaked-password protection, confirm Supabase META_ACCESS_TOKEN is the long-lived one, review legal text.

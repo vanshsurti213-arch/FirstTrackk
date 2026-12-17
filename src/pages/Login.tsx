@@ -22,7 +22,7 @@ export default function Login() {
   }
 
   return (
-    <AuthLayout title="Welcome back" subtitle="Log in to your FirstFrame workspace.">
+    <AuthLayout title="Welcome back" subtitle="Log in to your FirstTrackk workspace.">
       <form onSubmit={onSubmit} className="space-y-3">
         <Input type="email" required placeholder="Email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
         <Input type="password" required placeholder="Password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />

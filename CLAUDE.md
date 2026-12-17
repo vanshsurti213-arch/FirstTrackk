@@ -1,4 +1,4 @@
-# FirstFrame Creator Tracker
+# FirstTrackk (creator tracker)
 
 Full spec: `docs/SPEC.md`. Status and decisions: `PROGRESS.md`. Read both before working.
 

@@ -1,4 +1,4 @@
-# FirstFrame Creator Tracker: build spec
+# FirstTrackk: build spec
 
 > Saved verbatim from the original brief. Decisions that changed it are in PROGRESS.md ("Decisions").
 > Note: UI accent was changed from dark green to the cobalt blue of the FirstFrame logo (see PROGRESS.md).
@@ -18,7 +18,7 @@ A dashboard where Indian D2C brands, agencies and creator managers track creator
 React + TypeScript, Supabase (Postgres, Auth, RLS, Edge Functions, cron), Vercel.
 
 ## Meta setup (done)
-- App: FirstFrame Creator Tracker, ID 1443364484545261 (unpublished)
+- App: FirstTrackk, ID 1443364484545261 (unpublished)
 - Facebook Page ID: 1433524409853937
 - Instagram @_firstframe, business account ID 17841446200596671
 - Permissions working: pages_show_list, business_management, instagram_basic, instagram_manage_insights, pages_read_engagement, public_profile

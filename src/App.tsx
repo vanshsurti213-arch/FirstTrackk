@@ -5,6 +5,7 @@ import { WorkspaceProvider, useWorkspace } from '@/hooks/useWorkspace'
 import { isSupabaseConfigured } from '@/lib/supabase'
 import { AppShell } from '@/components/AppShell'
 import Landing from '@/pages/Landing'
+import { Privacy, Terms, DataDeletion } from '@/pages/Legal'
 import Login from '@/pages/Login'
 import Signup from '@/pages/Signup'
 import ForgotPassword from '@/pages/ForgotPassword'
@@ -59,6 +60,9 @@ export default function App() {
           <BrowserRouter>
             <Routes>
               <Route path="/" element={<Landing />} />
+              <Route path="/privacy" element={<Privacy />} />
+              <Route path="/terms" element={<Terms />} />
+              <Route path="/data-deletion" element={<DataDeletion />} />
               <Route path="/share/:token" element={<SharedReport />} />
               <Route path="/login" element={<Login />} />
               <Route path="/signup" element={<Signup />} />
