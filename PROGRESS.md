@@ -105,5 +105,12 @@
 - Notes: creator profile Earnings still shows a placeholder; the Posts page eligibility pill still asks for a format under fixed/CPM; not clicked through in a browser by me.
 - New: `npm run token:extend` (short-lived to ~60 day Meta token; needs META_APP_ID and META_APP_SECRET in `.env`; never prints the token).
 
+## Correction after phase 7: warm-up posts vs trial reels
+- "Trial" was wrongly tied to the 1,000-view rule. Now: a creator's **first 2 posts in a campaign** are their **warm-up posts**; each must reach the campaign threshold (default 1,000, inclusive) before it can be approved, then pays the warm-up rate. Computed from posting order (view `warmup_status`, migration 0010), not tagged by hand. The DB approval trigger enforces it.
+- A **trial reel** (not on the profile grid) is just a label (`reels.is_trial`, shown as "On grid / Trial (not on grid)"). It no longer affects payouts or "Needs review" (that is now only an untagged format).
+- "Trial Pending" creator status and the dashboard KPI now mean: a warm-up post is under the threshold and under 7 days old. The fetch queue uses the same rule.
+- Assumption: warm-up is counted per creator per campaign (their first 2 posts assigned to that campaign).
+- **Auto-marking trial reels is NOT built.** Business Discovery probably returns only grid posts, so a non-grid reel may never be visible. `npm run probe:grid -- <handle>` tests whether Meta accepts `is_shared_to_feed` once the token is refreshed. Until then trial reels are tagged by hand (bulk tagging on Posts).
+
 ## Later phases
 2 Fetch script · 3 Creators and snapshots · 4 Campaigns · 5 Queue and cron · 6 Dashboard and posts · 7 Payouts · 8 Alerts · 9 Brand Viewer and share link · 10 Landing, security review, deploy. Also: Meta requirements list and System User plan.

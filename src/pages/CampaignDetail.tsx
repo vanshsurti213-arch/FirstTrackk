@@ -69,7 +69,7 @@ export default function CampaignDetail() {
       ...derived!.assigned.map((p) => [
         c.name, `@${p.creators?.ig_handle ?? ''}`, fmt.get(p.creator_id)?.cohort ?? '', formatIST(p.posted_at).replace('—', ''),
         p.format === 'reaction' ? 'Reaction' : p.format === 'talking_head' ? 'Talking Head' : '',
-        p.is_trial === null ? '' : p.is_trial ? 'Trial' : 'Grid',
+        p.is_trial === null ? '' : p.is_trial ? 'Trial (not on grid)' : 'On grid',
         p.latest_views, p.latest_likes, p.latest_comments, p.status === 'active' ? 'Active' : 'Removed', p.permalink ?? '',
       ]),
     ]
@@ -116,7 +116,7 @@ export default function CampaignDetail() {
             <ul className="mt-2 grid gap-1 sm:grid-cols-2">
               <li>Reaction: <b>{formatPaise(r.reaction_rate_paise)}</b></li>
               <li>Talking Head: <b>{formatPaise(r.talking_head_rate_paise)}</b></li>
-              <li>Trial Reel: <b>{formatPaise(r.trial_rate_paise)}</b> after {num(r.trial_threshold_views)} views</li>
+              <li>Warm-up posts (creator's first 2): <b>{formatPaise(r.trial_rate_paise)}</b> once they pass {num(r.trial_threshold_views)} views</li>
               {r.model === 'fixed' && <li>Fixed per video: <b>{formatPaise(r.fixed_rate_paise)}</b></li>}
               {r.model === 'cpm' && <li>CPM: <b>{formatPaise(r.cpm_paise)}</b> per 1,000 views</li>}
             </ul>

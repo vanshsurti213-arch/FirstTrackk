@@ -9,7 +9,8 @@ export interface PayoutRow {
 }
 export interface PayoutReel {
   id: string; creator_id: string; ig_handle: string; caption: string | null; permalink: string | null; posted_at: string | null
-  latest_views: number | null; format: 'reaction' | 'talking_head' | null; is_trial: boolean | null; status: 'active' | 'archived_or_removed'
+  latest_views: number | null; format: 'reaction' | 'talking_head' | null; status: 'active' | 'archived_or_removed'
+  warmup: boolean; post_no: number | null
 }
 const n = (v: unknown) => (v === null || v === undefined ? null : Number(v))
 
@@ -18,15 +19,17 @@ export function usePayoutData(campaignId: string | undefined) {
     queryKey: ['payout-data', campaignId],
     enabled: Boolean(campaignId),
     queryFn: async () => {
-      const [rules, cc, reels, pay] = await Promise.all([
+      const [rules, cc, reels, pay, wu] = await Promise.all([
         supabase.from('payout_rules').select('*').eq('campaign_id', campaignId!).single(),
         supabase.from('campaign_creators').select('creator_id, pay_rate_paise').eq('campaign_id', campaignId!),
-        supabase.from('reel_metrics').select('id, creator_id, ig_handle, caption, permalink, posted_at, latest_views, format, is_trial, status')
+        supabase.from('reel_metrics').select('id, creator_id, ig_handle, caption, permalink, posted_at, latest_views, format, status')
           .contains('campaign_ids', [campaignId!]).order('posted_at', { ascending: false }).limit(1000),
         supabase.from('payouts').select('*').eq('campaign_id', campaignId!).order('approved_at', { ascending: false }),
+        supabase.from('warmup_status').select('reel_id, post_no').eq('campaign_id', campaignId!),
       ])
-      for (const r of [rules, cc, reels, pay]) if (r.error) throw r.error
+      for (const r of [rules, cc, reels, pay, wu]) if (r.error) throw r.error
       const rr = rules.data!
+      const postNo = new Map((wu.data ?? []).map((w) => [w.reel_id as string, Number(w.post_no)]))
       return {
         rules: {
           model: rr.model, reaction_rate_paise: Number(rr.reaction_rate_paise), talking_head_rate_paise: Number(rr.talking_head_rate_paise),
@@ -35,7 +38,7 @@ export function usePayoutData(campaignId: string | undefined) {
           bonus_tiers: (rr.bonus_tiers ?? []) as PayoutRules['bonus_tiers'],
         } as PayoutRules,
         creatorRates: new Map((cc.data ?? []).map((c) => [c.creator_id as string, n(c.pay_rate_paise)])),
-        reels: (reels.data ?? []).map((r) => ({ ...r, latest_views: n(r.latest_views) })) as PayoutReel[],
+        reels: (reels.data ?? []).map((r) => { const post_no = postNo.get(r.id as string) ?? null; return { ...r, latest_views: n(r.latest_views), warmup: post_no !== null, post_no } }) as PayoutReel[],
         payouts: (pay.data ?? []).map((p) => ({ ...p, views_frozen: Number(p.views_frozen), amount_paise: Number(p.amount_paise), bonus_paise: Number(p.bonus_paise), tds_paise: Number(p.tds_paise) })) as PayoutRow[],
       }
     },

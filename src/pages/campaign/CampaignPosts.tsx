@@ -20,8 +20,8 @@ export function CampaignPosts({ campaignId, reels, assignments, suggestions }: {
 
   const assignedIds = useMemo(() => new Set(assignments.filter((a) => a.state === 'assigned').map((a) => a.reel_id)), [assignments])
   const assigned = reels.filter((r) => assignedIds.has(r.id))
-  // Needs review: the user has not yet tagged format and trial/grid.
-  const needsReview = (r: CampaignReel) => r.format === null || r.is_trial === null
+  // Needs review: the user has not yet tagged the format.
+  const needsReview = (r: CampaignReel) => r.format === null
   const shown = onlyReview ? assigned.filter(needsReview) : assigned
   const run = (p: Promise<unknown>) => { setErr(null); p.catch((e) => setErr((e as Error).message)) }
 
@@ -31,9 +31,9 @@ export function CampaignPosts({ campaignId, reels, assignments, suggestions }: {
         onChange={(e) => run(tag.mutateAsync({ reelId: r.id, patch: { format: (e.target.value || null) as ReelFormat | null } }))}>
         <option value="">Format?</option><option value="reaction">Reaction</option><option value="talking_head">Talking Head</option>
       </select>
-      <select disabled={!writable} aria-label="Trial or grid" className="h-8 rounded-lg border border-line bg-surface px-1 text-xs" value={r.is_trial === null ? '' : r.is_trial ? 'trial' : 'grid'}
+      <select disabled={!writable} aria-label="On grid or trial" className="h-8 rounded-lg border border-line bg-surface px-1 text-xs" value={r.is_trial === null ? '' : r.is_trial ? 'trial' : 'grid'}
         onChange={(e) => run(tag.mutateAsync({ reelId: r.id, patch: { is_trial: e.target.value === '' ? null : e.target.value === 'trial' } }))}>
-        <option value="">Trial / grid?</option><option value="trial">Trial reel</option><option value="grid">Grid post</option>
+        <option value="">Grid / trial?</option><option value="grid">On grid</option><option value="trial">Trial (not on grid)</option>
       </select>
     </div>
   )

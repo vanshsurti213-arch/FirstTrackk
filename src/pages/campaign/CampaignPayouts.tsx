@@ -183,7 +183,7 @@ export function CampaignPayouts({ campaignId, campaignName }: { campaignId: stri
                   <tr key={x.r.id} className="border-t border-line/60">
                     {writable && <td className="p-3"><input type="checkbox" aria-label="Select post" disabled={!selectable || (x.p?.status === 'paid')} checked={picked.has(x.r.id)} onChange={() => setPicked((s) => { const n = new Set(s); if (n.has(x.r.id)) n.delete(x.r.id); else n.add(x.r.id); return n })} /></td>}
                     <td className="max-w-xs truncate p-3">{x.r.permalink ? <a className="text-brand hover:underline" href={x.r.permalink} target="_blank" rel="noreferrer">{x.r.caption?.slice(0, 60) || 'Open'}</a> : x.r.caption?.slice(0, 60) || '—'}</td>
-                    <td className="p-3">@{x.r.ig_handle}</td><td className="p-3 whitespace-nowrap">{formatIST(x.r.posted_at)}</td>
+                    <td className="p-3">@{x.r.ig_handle}{x.r.warmup && <span className="ml-1" title="One of the creator's first 2 posts in this campaign. It must reach the view threshold before it can be approved."><Pill tone="brand">Warm-up {x.r.post_no}/2</Pill></span>}</td><td className="p-3 whitespace-nowrap">{formatIST(x.r.posted_at)}</td>
                     <td className="p-3 text-right tabular-nums" title={x.p ? 'Frozen at approval' : 'Live'}>{num(x.p ? x.p.views_frozen : x.r.latest_views)}</td>
                     <td className="p-3 text-right tabular-nums">{formatPaise(amt)}</td><td className="p-3 text-right tabular-nums">{formatPaise(bon)}</td>
                     <td className="p-3 text-right">{x.p ? <TdsInput key={x.p.tds_paise} row={x.p} disabled={!writable || x.p.status === 'paid'} /> : '—'}</td>

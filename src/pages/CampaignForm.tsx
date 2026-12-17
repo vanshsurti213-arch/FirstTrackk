@@ -86,12 +86,12 @@ function CampaignFormInner({ id, initial }: { id: string | undefined; initial: F
     }
     const reaction = money('Reaction rate', f.reaction, true)
     const th = money('Talking Head rate', f.talking_head, true)
-    const trial = money('Trial rate', f.trial, true)
+    const trial = money('Warm-up rate', f.trial, true)
     const fixed = money('Fixed rate', f.fixed, f.model === 'fixed')
     const cpm = money('CPM', f.cpm, f.model === 'cpm')
     if ([reaction, th, trial, fixed, cpm].includes('bad')) { setError((p) => p ?? 'Check the pay rates: each needs an amount in rupees.'); return }
     const threshold = parseCount(f.trial_threshold)
-    if (threshold === null) return fail('Trial threshold must be a whole number of views.')
+    if (threshold === null) return fail('Warm-up threshold must be a whole number of views.')
     const tiers: BonusTier[] = []
     for (const t of f.tiers) {
       const views = parseCount(t.views); const bonus = parseRupeesToPaise(t.bonus)
@@ -139,7 +139,7 @@ function CampaignFormInner({ id, initial }: { id: string | undefined; initial: F
         <h2 className="font-bold">Pay and format rules</h2>
         <Field label="Payout model">
           <select className="mt-1 h-10 w-full rounded-xl border border-line bg-surface px-3 text-sm sm:max-w-xs" value={f.model} onChange={(e) => set('model', e.target.value as PayoutModel)}>
-            <option value="per_format">By format (Reaction / Talking Head / Trial)</option>
+            <option value="per_format">By format (Reaction / Talking Head, plus a warm-up rate)</option>
             <option value="fixed">Fixed per video</option>
             <option value="cpm">CPM (per 1,000 views)</option>
           </select>
@@ -147,8 +147,8 @@ function CampaignFormInner({ id, initial }: { id: string | undefined; initial: F
         <div className="grid gap-4 sm:grid-cols-3">
           <Field label="Reaction">{rupee('reaction')}</Field>
           <Field label="Talking Head">{rupee('talking_head')}</Field>
-          <Field label="Trial Reel">{rupee('trial')}</Field>
-          <Field label="Trial pays after" hint="views"><Input className="mt-1" inputMode="numeric" value={f.trial_threshold} onChange={(e) => set('trial_threshold', e.target.value)} /></Field>
+          <Field label="Warm-up posts (first 2 per creator)" hint="rate">{rupee('trial')}</Field>
+          <Field label="Warm-up posts need at least" hint="views"><Input className="mt-1" inputMode="numeric" value={f.trial_threshold} onChange={(e) => set('trial_threshold', e.target.value)} /></Field>
           {f.model === 'fixed' && <Field label="Fixed per video">{rupee('fixed')}</Field>}
           {f.model === 'cpm' && <Field label="CPM" hint="₹ per 1,000 views">{rupee('cpm')}</Field>}
         </div>

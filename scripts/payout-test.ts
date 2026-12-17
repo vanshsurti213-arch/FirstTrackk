@@ -37,25 +37,34 @@ try {
 
   const cr = ok(await admin.from('creators').insert({ workspace_id: a.ws, ig_handle: 'pay_c1', account_status: 'readable' }).select('id').single()).id as string
   const camp = ok(await admin.from('campaigns').insert({ workspace_id: a.ws, name: 'P', status: 'active' }).select('id').single()).id as string
-  const mk = async (k: string, views: number | null, trial: boolean | null, fmt: string | null, status = 'active') => {
-    const id = ok(await admin.from('reels').insert({ workspace_id: a.ws, creator_id: cr, ig_media_id: `pay_${k}`, posted_at: new Date().toISOString(), latest_views: views, is_trial: trial, format: fmt, status }).select('id').single()).id as string
-    ok(await admin.from('campaign_reels').insert({ workspace_id: a.ws, campaign_id: camp, reel_id: id, state: 'assigned' }))
+  const day = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString()
+  const mk = async (k: string, daysAgo: number, views: number | null, fmt: string | null, status = 'active', assigned = true) => {
+    const id = ok(await admin.from('reels').insert({ workspace_id: a.ws, creator_id: cr, ig_media_id: `pay_${k}`, posted_at: day(daysAgo), latest_views: views, format: fmt, status }).select('id').single()).id as string
+    if (assigned) ok(await admin.from('campaign_reels').insert({ workspace_id: a.ws, campaign_id: camp, reel_id: id, state: 'assigned' }))
     return id
   }
-  const r1000 = await mk('t1000', 1000, true, null)
-  const r999 = await mk('t999', 999, true, null)
-  const rGrid = await mk('grid', 5000, false, 'reaction')
-  const rUntagged = await mk('untagged', 100, null, null)
-  const rGone = await mk('gone', 100, false, 'reaction', 'archived_or_removed')
-  const rOff = ok(await admin.from('reels').insert({ workspace_id: a.ws, creator_id: cr, ig_media_id: 'pay_off', latest_views: 5000, is_trial: false, format: 'reaction' }).select('id').single()).id as string // not assigned
+  // posting order decides warm-up: w1 and w2 are the creator's first two posts in this campaign
+  const r1000 = await mk('w1', 10, 1000, null)
+  const r999 = await mk('w2', 9, 999, null)
+  const rGrid = await mk('later', 5, 5000, 'reaction')
+  const rLow = await mk('low', 4, 100, null)            // not a warm-up post: no minimum
+  const rGone = await mk('gone', 3, 100, 'reaction', 'archived_or_removed')
+  const rOff = await mk('off', 2, 5000, 'reaction', 'active', false) // not assigned
   const row = (reel: string, views: number, amount = 30000, extra: object = {}) => ({ workspace_id: a.ws, campaign_id: camp, reel_id: reel, creator_id: cr, views_frozen: views, amount_paise: amount, ...extra })
 
-  await check('a trial reel at 999 views cannot be approved, at 1,000 it can', async () => {
+  await check('warm-up: the first 2 posts need 1,000 views (999 refused, 1,000 approved)', async () => {
     assert.match((await m.client.from('payouts').insert(row(r999, 999)).select()).error?.message ?? '', /threshold/)
     ok(await m.client.from('payouts').insert(row(r1000, 1000)).select())
   })
-  await check('untagged, removed and unassigned posts cannot be approved', async () => {
-    assert.match((await m.client.from('payouts').insert(row(rUntagged, 100)).select()).error?.message ?? '', /not tagged/)
+  await check('the third post and later have no view minimum, and need no format at the database level', async () => {
+    ok(await m.client.from('payouts').insert(row(rLow, 100)).select())
+    ok(await m.client.from('payouts').delete().eq('reel_id', rLow))
+  })
+  await check('the warm-up view reads: posts 1 and 2 are warm-up, in posting order', async () => {
+    const w = ok(await m.client.from('warmup_status').select('reel_id, post_no').eq('campaign_id', camp)) as { reel_id: string; post_no: number }[]
+    assert.deepEqual(w.map((x) => [x.reel_id, Number(x.post_no)]).sort((x, y) => Number(x[1]) - Number(y[1])), [[r1000, 1], [r999, 2]])
+  })
+  await check('removed and unassigned posts cannot be approved', async () => {
     assert.match((await m.client.from('payouts').insert(row(rGone, 100)).select()).error?.message ?? '', /removed/)
     assert.match((await m.client.from('payouts').insert(row(rOff, 5000)).select()).error?.message ?? '', /not assigned/)
   })

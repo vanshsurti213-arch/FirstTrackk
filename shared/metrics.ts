@@ -28,21 +28,22 @@ export function badgeFor(views: number | null | undefined): Badge | null {
   return null
 }
 
-export type Eligibility = 'needs_review' | 'trial_pending' | 'eligible' | 'removed'
+export type Eligibility = 'needs_review' | 'warmup_pending' | 'eligible' | 'removed'
 
 /**
- * Whether a post can be approved for payout (the approval itself is phase 7).
- * Untagged posts need review first. A tagged trial reel is eligible only once it passes the threshold.
+ * Whether a post can be approved for payout (the approval itself is on the Payments screen).
+ * A warm-up post (creator's first 2 in a campaign) is eligible only from the threshold, inclusive.
+ * An untagged format needs review first.
  */
 export function eligibility(r: {
   format: 'reaction' | 'talking_head' | null
-  is_trial: boolean | null
   latest_views: number | null
   status: 'active' | 'archived_or_removed'
-}, threshold = TRIAL_THRESHOLD_VIEWS): Eligibility {
+  warmup: boolean
+  warmup_threshold: number | null
+}): Eligibility {
   if (r.status === 'archived_or_removed') return 'removed'
-  if (r.is_trial === null) return 'needs_review'
-  if (r.is_trial) return (r.latest_views ?? 0) >= threshold ? 'eligible' : 'trial_pending'
+  if (r.warmup && (r.latest_views ?? 0) < (r.warmup_threshold ?? TRIAL_THRESHOLD_VIEWS)) return 'warmup_pending'
   return r.format === null ? 'needs_review' : 'eligible'
 }
 

@@ -12,6 +12,7 @@ export interface ReelMetric {
   media_type: string | null; product_type: string | null; permalink: string | null; posted_at: string | null
   format: ReelFormat | null; is_trial: boolean | null; status: 'active' | 'archived_or_removed'
   latest_views: number | null; latest_likes: number | null; latest_comments: number | null
+  warmup: boolean; warmup_threshold: number | null
   last_snapshot_at: string | null; views_per_hour: number | null; delta_24h: number | null; delta_7d: number | null; campaign_ids: string[]
 }
 export interface CreatorStat {
@@ -119,7 +120,7 @@ export function useReels(f: ReelFilters, page: number, sort: ReelSort = 'posted_
       if (error) throw error
       return {
         rows: (data ?? []).map((r) => ({ ...r, latest_views: num(r.latest_views), latest_likes: num(r.latest_likes), latest_comments: num(r.latest_comments),
-          views_per_hour: num(r.views_per_hour), delta_24h: num(r.delta_24h), delta_7d: num(r.delta_7d) })) as ReelMetric[],
+          views_per_hour: num(r.views_per_hour), warmup_threshold: num(r.warmup_threshold), delta_24h: num(r.delta_24h), delta_7d: num(r.delta_7d) })) as ReelMetric[],
         total: count ?? 0,
       }
     },

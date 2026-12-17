@@ -5,19 +5,19 @@ const rules: PayoutRules = {
   model: 'per_format', reaction_rate_paise: 30000, talking_head_rate_paise: 50000, trial_rate_paise: 30000,
   trial_threshold_views: 1000, fixed_rate_paise: 40000, cpm_paise: 5000, bonus_tiers: [],
 }
-const reel = (o: Partial<Parameters<typeof calcPayout>[0]> = {}) => ({ format: 'reaction' as const, is_trial: false, latest_views: 5000, status: 'active' as const, ...o })
+const reel = (o: Partial<Parameters<typeof calcPayout>[0]> = {}) => ({ format: 'reaction' as const, warmup: false, latest_views: 5000, status: 'active' as const, ...o })
 
-describe('trial threshold: 999, 1,000 and 1,001 views', () => {
-  it('999 views is not payable', () => {
-    expect(calcPayout(reel({ is_trial: true, latest_views: 999 }), rules)).toEqual({ ok: false, reason: 'trial_below_threshold' })
+describe('warm-up posts (first 2) need 1,000 views: 999, 1,000 and 1,001', () => {
+  it('999 views on a warm-up post is not payable', () => {
+    expect(calcPayout(reel({ warmup: true, latest_views: 999 }), rules)).toEqual({ ok: false, reason: 'warmup_below_threshold' })
   })
   it('1,000 views is payable (inclusive)', () => {
-    expect(calcPayout(reel({ is_trial: true, latest_views: 1000 }), rules)).toMatchObject({ ok: true, amount_paise: 30000 })
+    expect(calcPayout(reel({ warmup: true, latest_views: 1000 }), rules)).toMatchObject({ ok: true, amount_paise: 30000 })
   })
   it('1,001 views is payable', () => {
-    expect(calcPayout(reel({ is_trial: true, latest_views: 1001 }), rules)).toMatchObject({ ok: true, amount_paise: 30000 })
+    expect(calcPayout(reel({ warmup: true, latest_views: 1001 }), rules)).toMatchObject({ ok: true, amount_paise: 30000 })
   })
-  it('a grid reel under 1,000 views is still payable', () => {
+  it('a regular post under 1,000 views is still payable', () => {
     expect(calcPayout(reel({ latest_views: 999 }), rules)).toMatchObject({ ok: true, amount_paise: 30000 })
   })
 })
@@ -26,15 +26,21 @@ describe('per_format', () => {
   it('pays by format', () => {
     expect(calcPayout(reel({ format: 'talking_head' }), rules)).toMatchObject({ ok: true, amount_paise: 50000 })
   })
-  it('untagged format or trial status needs review', () => {
+  it('an untagged format needs review', () => {
     expect(calcPayout(reel({ format: null }), rules)).toEqual({ ok: false, reason: 'needs_review' })
-    expect(calcPayout(reel({ is_trial: null }), rules)).toEqual({ ok: false, reason: 'needs_review' })
   })
-  it('a trial reel does not need a format', () => {
-    expect(calcPayout(reel({ is_trial: true, format: null }), rules)).toMatchObject({ ok: true, amount_paise: 30000 })
+  it('a warm-up post pays the warm-up rate and does not need a format', () => {
+    expect(calcPayout(reel({ warmup: true, format: null }), rules)).toMatchObject({ ok: true, amount_paise: 30000 })
   })
   it('creator override replaces the format rate', () => {
     expect(calcPayout(reel({ format: 'talking_head' }), rules, 42000)).toMatchObject({ amount_paise: 42000 })
+  })
+})
+
+describe('warm-up under other models', () => {
+  it('also needs the threshold under fixed and CPM', () => {
+    expect(calcPayout(reel({ warmup: true, latest_views: 999 }), { ...rules, model: 'fixed' })).toEqual({ ok: false, reason: 'warmup_below_threshold' })
+    expect(calcPayout(reel({ warmup: true, latest_views: 1000 }), { ...rules, model: 'cpm' })).toMatchObject({ ok: true, amount_paise: 5000 })
   })
 })
 

@@ -15,14 +15,15 @@ export interface PayoutRules {
 
 export interface PayoutReel {
   format: 'reaction' | 'talking_head' | null
-  is_trial: boolean | null
   latest_views: number | null
   status: 'active' | 'archived_or_removed'
+  /** One of the creator's first 2 posts in this campaign (the account warm-up posts). */
+  warmup: boolean
 }
 
 export type PayoutResult =
   | { ok: true; amount_paise: number; bonus_paise: number; views: number }
-  | { ok: false; reason: 'needs_review' | 'trial_below_threshold' | 'no_views' | 'no_rate' | 'removed' }
+  | { ok: false; reason: 'needs_review' | 'warmup_below_threshold' | 'no_views' | 'no_rate' | 'removed' }
 
 /** Highest tier reached. Tiers are never stacked. */
 export function bonusFor(views: number, tiers: PayoutRules['bonus_tiers']): number {
@@ -38,16 +39,18 @@ export function cpmAmount(views: number, cpmPaise: number): number {
 }
 
 /**
+ * What one reel earns. The creator's first 2 posts in a campaign are warm-up posts: they pay only once they reach
+ * trial_threshold_views (inclusive) and then pay the warm-up rate (trial_rate_paise). Whether a post is a trial reel
+ * (not on the profile grid) does not change the payout.
  * What one reel earns. creatorRatePaise is the creator's own override (campaign_creators.pay_rate_paise):
- * it replaces the per-video rate in per_format and fixed models. Trial reels pay only from the threshold (inclusive).
+ * it replaces the per-video rate in per_format and fixed models.
  * Format is only needed for the per_format model. A removed reel is not payable.
  */
 export function calcPayout(reel: PayoutReel, rules: PayoutRules, creatorRatePaise: number | null = null): PayoutResult {
   if (reel.status === 'archived_or_removed') return { ok: false, reason: 'removed' }
-  if (reel.is_trial === null) return { ok: false, reason: 'needs_review' }
   if (reel.latest_views === null) return { ok: false, reason: 'no_views' }
   const views = reel.latest_views
-  if (reel.is_trial && views < rules.trial_threshold_views) return { ok: false, reason: 'trial_below_threshold' }
+  if (reel.warmup && views < rules.trial_threshold_views) return { ok: false, reason: 'warmup_below_threshold' }
 
   let base: number | null
   if (rules.model === 'cpm') {
@@ -56,7 +59,7 @@ export function calcPayout(reel: PayoutReel, rules: PayoutRules, creatorRatePais
     base = creatorRatePaise ?? rules.fixed_rate_paise
   } else if (creatorRatePaise !== null) {
     base = creatorRatePaise
-  } else if (reel.is_trial) {
+  } else if (reel.warmup) {
     base = rules.trial_rate_paise
   } else if (reel.format === null) {
     return { ok: false, reason: 'needs_review' }
@@ -71,7 +74,7 @@ export const payable = (amount: number, bonus: number, tds: number) => amount + 
 
 export const REASON_TEXT: Record<Extract<PayoutResult, { ok: false }>['reason'], string> = {
   needs_review: 'Tag the post first',
-  trial_below_threshold: 'Trial is under the view threshold',
+  warmup_below_threshold: 'Warm-up post is under the view threshold',
   no_views: 'No view count yet',
   no_rate: 'No rate set in the campaign rules',
   removed: 'Post removed',

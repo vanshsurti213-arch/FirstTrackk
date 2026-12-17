@@ -29,16 +29,17 @@ describe('badgeFor', () => {
 })
 
 describe('eligibility', () => {
-  const base = { format: 'reaction' as const, is_trial: false, latest_views: 500, status: 'active' as const }
-  it('untagged needs review', () => {
-    expect(eligibility({ ...base, is_trial: null })).toBe('needs_review')
+  const base = { format: 'reaction' as const, latest_views: 500, status: 'active' as const, warmup: false, warmup_threshold: null }
+  it('an untagged format needs review; a trial-reel flag changes nothing', () => {
     expect(eligibility({ ...base, format: null })).toBe('needs_review')
+    expect(eligibility(base)).toBe('eligible')
   })
-  it('a trial reel is eligible only from 1,000 views (999 no, 1,000 yes, 1,001 yes)', () => {
-    expect(eligibility({ ...base, is_trial: true, latest_views: 999 })).toBe('trial_pending')
-    expect(eligibility({ ...base, is_trial: true, latest_views: 1000 })).toBe('eligible')
-    expect(eligibility({ ...base, is_trial: true, latest_views: 1001 })).toBe('eligible')
-    expect(eligibility({ ...base, is_trial: true, latest_views: null })).toBe('trial_pending')
+  it('a warm-up post (creator\'s first 2) is eligible only from 1,000 views (999 no, 1,000 yes, 1,001 yes)', () => {
+    const w = { ...base, warmup: true, warmup_threshold: 1000 }
+    expect(eligibility({ ...w, latest_views: 999 })).toBe('warmup_pending')
+    expect(eligibility({ ...w, latest_views: 1000 })).toBe('eligible')
+    expect(eligibility({ ...w, latest_views: 1001 })).toBe('eligible')
+    expect(eligibility({ ...w, latest_views: null })).toBe('warmup_pending')
   })
   it('removed posts are not eligible', () => expect(eligibility({ ...base, status: 'archived_or_removed' })).toBe('removed'))
 })

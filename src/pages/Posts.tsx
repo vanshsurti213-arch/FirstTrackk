@@ -14,7 +14,7 @@ import { canWrite, isAdmin } from '@/lib/roles'
 import { formatIST, num, rate, signed } from '@/lib/format'
 import { eligibility, parseKeywords, suggestFormat } from '../../shared/metrics'
 
-const ELIG = { needs_review: ['warn', 'Needs review'], trial_pending: ['warn', 'Trial pending'], eligible: ['brand', 'Eligible'], removed: ['neutral', 'Removed'] } as const
+const ELIG = { needs_review: ['warn', 'Needs review'], warmup_pending: ['warn', 'Warm-up: under threshold'], eligible: ['brand', 'Eligible'], removed: ['neutral', 'Removed'] } as const
 const FMT = { reaction: 'Reaction', talking_head: 'Talking Head' } as const
 const sel = 'h-9 rounded-lg border border-line bg-surface px-2 text-sm'
 
@@ -72,7 +72,7 @@ export default function Posts() {
   const { current } = useWorkspace()
   const writable = canWrite(current?.role)
   const [sp, setSp] = useSearchParams()
-  const [filters, setFilters] = useState<ReelFilters>(() => (sp.get('review') ? { kind: 'untagged' } : {}))
+  const [filters, setFilters] = useState<ReelFilters>(() => (sp.get('review') ? { format: 'untagged' } : {}))
   const [page, setPage] = useState(0)
   const [picked, setPicked] = useState<Set<string>>(new Set())
   const [open, setOpen] = useState<ReelMetric | null>(null)
@@ -111,8 +111,8 @@ export default function Posts() {
         <select aria-label="Format" className={sel} value={filters.format ?? 'any'} onChange={(e) => set({ format: e.target.value as ReelFilters['format'] })}>
           <option value="any">Any format</option><option value="reaction">Reaction</option><option value="talking_head">Talking Head</option><option value="untagged">Format not set</option>
         </select>
-        <select aria-label="Trial or grid" className={sel} value={filters.kind ?? 'any'} onChange={(e) => set({ kind: e.target.value as ReelFilters['kind'] })}>
-          <option value="any">Trial and Grid</option><option value="trial">Trial</option><option value="grid">Grid</option><option value="untagged">Needs review</option>
+        <select aria-label="On grid or trial" className={sel} value={filters.kind ?? 'any'} onChange={(e) => set({ kind: e.target.value as ReelFilters['kind'] })}>
+          <option value="any">Grid and Trial</option><option value="grid">On grid</option><option value="trial">Trial (not on grid)</option><option value="untagged">Not set</option>
         </select>
         <select aria-label="Status" className={sel} value={filters.status ?? 'any'} onChange={(e) => set({ status: e.target.value as ReelFilters['status'] })}>
           <option value="any">Any status</option><option value="active">Active</option><option value="removed">Removed</option>
@@ -127,8 +127,8 @@ export default function Posts() {
               <b>{picked.size} selected</b>
               <Button size="sm" variant="outline" disabled={tag.isPending} onClick={() => tag.mutate({ ids, patch: { format: 'reaction' } })}>Reaction</Button>
               <Button size="sm" variant="outline" disabled={tag.isPending} onClick={() => tag.mutate({ ids, patch: { format: 'talking_head' } })}>Talking Head</Button>
-              <Button size="sm" variant="outline" disabled={tag.isPending} onClick={() => tag.mutate({ ids, patch: { is_trial: true } })}>Trial</Button>
-              <Button size="sm" variant="outline" disabled={tag.isPending} onClick={() => tag.mutate({ ids, patch: { is_trial: false } })}>Grid</Button>
+              <Button size="sm" variant="outline" disabled={tag.isPending} onClick={() => tag.mutate({ ids, patch: { is_trial: true } })}>Trial (not on grid)</Button>
+              <Button size="sm" variant="outline" disabled={tag.isPending} onClick={() => tag.mutate({ ids, patch: { is_trial: false } })}>On grid</Button>
               <Button size="sm" variant="ghost" onClick={() => setPicked(new Set())}>Clear</Button>
             </>
           )}
@@ -161,7 +161,7 @@ export default function Posts() {
                 {writable && <th className="p-3"><input aria-label="Select all on page" type="checkbox" checked={picked.size === rows.length} onChange={(e) => setPicked(e.target.checked ? new Set(rows.map((r) => r.id)) : new Set())} /></th>}
                 <th className="p-3">Post</th><th className="p-3">Creator</th><th className="p-3">Posted (IST)</th>
                 <th className="p-3 text-right">Views</th><th className="p-3 text-right">Likes</th><th className="p-3 text-right">Comments</th>
-                <th className="p-3 text-right">Views/hr</th><th className="p-3 text-right">24h</th><th className="p-3">Format</th><th className="p-3">Type</th>
+                <th className="p-3 text-right">Views/hr</th><th className="p-3 text-right">24h</th><th className="p-3">Format</th><th className="p-3">Grid / Trial</th>
                 <th className="p-3">Eligibility</th><th className="p-3">Payout</th>
               </tr>
             </thead>
@@ -192,11 +192,11 @@ export default function Posts() {
                     </td>
                     <td className="p-3">
                       {writable ? (
-                        <select aria-label="Trial or grid" className={sel} value={r.is_trial === null ? '' : r.is_trial ? 'trial' : 'grid'}
+                        <select aria-label="On grid or trial" className={sel} value={r.is_trial === null ? '' : r.is_trial ? 'trial' : 'grid'}
                           onChange={(e) => tag.mutate({ ids: [r.id], patch: { is_trial: e.target.value === '' ? null : e.target.value === 'trial' } })}>
-                          <option value="">Not set</option><option value="trial">Trial</option><option value="grid">Grid</option>
+                          <option value="">Not set</option><option value="grid">On grid</option><option value="trial">Trial (not on grid)</option>
                         </select>
-                      ) : (r.is_trial === null ? '—' : r.is_trial ? 'Trial' : 'Grid')}
+                      ) : (r.is_trial === null ? '—' : r.is_trial ? 'Trial (not on grid)' : 'On grid')}
                     </td>
                     <td className="p-3"><Pill tone={tone}>{label}</Pill></td>
                     <td className="p-3 text-muted" title="Payouts arrive in the next phase">—</td>

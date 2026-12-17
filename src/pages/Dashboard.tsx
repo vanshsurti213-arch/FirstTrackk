@@ -62,7 +62,7 @@ export default function Dashboard() {
         <Kpi label="Views gained, 24h" value={signed(o.views_24h)} sub="Needs snapshots about 24h apart" />
         <Kpi label="Views gained, 7d" value={signed(o.views_7d)} sub="Needs snapshots about 7 days apart" />
         <Kpi label="Active creators today" value={num(o.active_creators_today)} sub="Posted today (IST)" />
-        <Kpi label="Trial reels pending" value={num(o.trial_pending)} sub={o.needs_review > 0 ? `${o.needs_review} posts need review` : 'Under 1,000 views'} to={o.needs_review > 0 ? '/app/posts?review=1' : undefined} />
+        <Kpi label="Warm-up posts pending" value={num(o.trial_pending)} sub={o.needs_review > 0 ? `${o.needs_review} posts need review` : 'Under the view threshold'} to={o.needs_review > 0 ? '/app/posts?review=1' : undefined} />
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">

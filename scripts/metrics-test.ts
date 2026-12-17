@@ -59,6 +59,9 @@ try {
     }).select('id').single()).id as string
     ok(await admin.from('reel_snapshots').insert(f.snaps.map((s) => ({ workspace_id: a.ws, reel_id: rid[k], fetched_at: at(s.h), view_count: s.v }))))
   }
+  // c1's three posts are in a campaign: the first two by date (A, C) are its warm-up posts. c2 is in no campaign.
+  const camp = ok(await admin.from('campaigns').insert({ workspace_id: a.ws, name: 'M', status: 'active' }).select('id').single()).id as string
+  ok(await admin.from('campaign_reels').insert(['A', 'B', 'C'].map((k) => ({ workspace_id: a.ws, campaign_id: camp, reel_id: rid[k], state: 'assigned' }))))
   // another workspace with its own data, to prove nothing leaks
   const cB = ok(await admin.from('creators').insert({ workspace_id: b.ws, ig_handle: 'm_other' }).select('id').single()).id as string
   const rB = ok(await admin.from('reels').insert({ workspace_id: b.ws, creator_id: cB, ig_media_id: 'm_other_1', posted_at: at(1), latest_views: 77777 }).select('id').single()).id as string
@@ -70,6 +73,11 @@ try {
     assert.equal(Number(metrics.m_A.views_per_hour), 100)
     assert.equal(Number(metrics.m_C.views_per_hour), 12) // (999-975)/2h
     assert.equal(Number(metrics.m_E.views_per_hour), 100) // (5000-4900)/1h
+  })
+  await check('warm-up flag: the first 2 posts of a creator in a campaign (A, C), not the third (B), not posts outside a campaign', async () => {
+    assert.equal(metrics.m_A.warmup, true); assert.equal(metrics.m_C.warmup, true)
+    assert.equal(metrics.m_B.warmup, false); assert.equal(metrics.m_E.warmup, false)
+    assert.equal(Number(metrics.m_A.warmup_threshold), 1000); assert.equal(metrics.m_B.warmup_threshold, null)
   })
   await check('views/hour is null (shown as dash) with one snapshot or unknown views', async () => {
     assert.equal(metrics.m_B.views_per_hour, null)
@@ -99,7 +107,7 @@ try {
     assert.equal(Number(s.best_views), 999)
     assert.equal(new Date(s.last_post_at).getTime(), new Date(at(0.5)).getTime())
     assert.equal(Number(s.views_24h), 400)
-    assert.equal(s.trial_pending, true) // C: trial reel on 999 views
+    assert.equal(s.trial_pending, true) // C and A are warm-up posts under 1,000 views
   })
   await check('creator c2: unknown views are skipped (total 5,000 from E only), growth 7d 4,000, not trial pending', async () => {
     const s = stats.m_c2
@@ -119,8 +127,8 @@ try {
     assert.equal(Number(o.posts), 5); assert.equal(Number(o.creators), 3)
     assert.equal(Number(o.views), latest.reduce<number>((s, x) => s + (x ?? 0), 0)) // 600+40+999+5000
     assert.equal(Number(o.views_24h), 400); assert.equal(Number(o.views_7d), 4000)
-    assert.equal(Number(o.trial_pending), 1)
-    assert.equal(Number(o.needs_review), 1) // only B is untagged
+    assert.equal(Number(o.trial_pending), 2) // warm-up posts A (600) and C (999); B is the third post, not warm-up
+    assert.equal(Number(o.needs_review), 1) // only B has no format
     const today = ist(new Date())
     const expected = new Set(Object.values(fixtures).filter((f) => ist(at(f.postedHoursAgo)) === today).map((f) => f.creator)).size
     assert.equal(Number(o.active_creators_today), expected)
