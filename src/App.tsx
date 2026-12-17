@@ -1,0 +1,58 @@
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { AuthProvider, useAuth } from '@/hooks/useAuth'
+import { WorkspaceProvider } from '@/hooks/useWorkspace'
+import { isSupabaseConfigured } from '@/lib/supabase'
+import { AppShell } from '@/components/AppShell'
+import Landing from '@/pages/Landing'
+import Login from '@/pages/Login'
+import Signup from '@/pages/Signup'
+import ForgotPassword from '@/pages/ForgotPassword'
+import ResetPassword from '@/pages/ResetPassword'
+import AppHome from '@/pages/AppHome'
+import ComingSoon from '@/pages/ComingSoon'
+
+const queryClient = new QueryClient()
+
+function RequireAuth({ children }: { children: React.ReactNode }) {
+  const { session, loading } = useAuth()
+  if (loading) return null
+  return session ? <>{children}</> : <Navigate to="/login" replace />
+}
+
+const SECTIONS = ['campaigns', 'creators', 'posts', 'leaderboard', 'payments', 'team', 'settings']
+
+export default function App() {
+  if (!isSupabaseConfigured) {
+    return (
+      <div className="mx-auto max-w-lg p-8">
+        <h1 className="text-xl font-bold">Supabase is not configured</h1>
+        <p className="mt-2 text-sm">Copy <code>.env.example</code> to <code>.env.local</code> and set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY, then restart <code>npm run dev</code>.</p>
+      </div>
+    )
+  }
+  return (
+    <QueryClientProvider client={queryClient}>
+      <AuthProvider>
+        <WorkspaceProvider>
+          <BrowserRouter>
+            <Routes>
+              <Route path="/" element={<Landing />} />
+              <Route path="/login" element={<Login />} />
+              <Route path="/signup" element={<Signup />} />
+              <Route path="/forgot-password" element={<ForgotPassword />} />
+              <Route path="/reset-password" element={<ResetPassword />} />
+              <Route path="/app" element={<RequireAuth><AppShell /></RequireAuth>}>
+                <Route index element={<AppHome />} />
+                {SECTIONS.map((s) => (
+                  <Route key={s} path={s} element={<ComingSoon title={s[0].toUpperCase() + s.slice(1)} />} />
+                ))}
+              </Route>
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+          </BrowserRouter>
+        </WorkspaceProvider>
+      </AuthProvider>
+    </QueryClientProvider>
+  )
+}

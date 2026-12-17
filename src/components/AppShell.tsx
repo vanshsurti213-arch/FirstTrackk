@@ -1,0 +1,58 @@
+import { useState } from 'react'
+import { NavLink, Outlet, useNavigate } from 'react-router-dom'
+import { LayoutDashboard, Megaphone, Users, Film, Trophy, Wallet, UsersRound, Settings, LogOut, Menu } from 'lucide-react'
+import { supabase } from '@/lib/supabase'
+import { cn } from '@/lib/utils'
+import { Logo } from './Logo'
+import { Button } from './ui/button'
+import { WorkspaceSwitcher } from './WorkspaceSwitcher'
+
+const NAV = [
+  { to: '/app', label: 'Dashboard', icon: LayoutDashboard, end: true },
+  { to: '/app/campaigns', label: 'Campaigns', icon: Megaphone },
+  { to: '/app/creators', label: 'Creators', icon: Users },
+  { to: '/app/posts', label: 'Posts', icon: Film },
+  { to: '/app/leaderboard', label: 'Leaderboard', icon: Trophy },
+  { to: '/app/payments', label: 'Payments', icon: Wallet },
+  { to: '/app/team', label: 'Team', icon: UsersRound },
+  { to: '/app/settings', label: 'Settings', icon: Settings },
+]
+
+export function AppShell() {
+  const nav = useNavigate()
+  const [open, setOpen] = useState(false)
+
+  return (
+    <div className="min-h-screen lg:flex">
+      <aside className={cn(
+        'fixed inset-y-0 left-0 z-30 w-60 border-r border-line bg-surface p-4 transition-transform lg:static lg:translate-x-0',
+        open ? 'translate-x-0' : '-translate-x-full',
+      )}>
+        <div className="mb-6 px-2"><Logo /></div>
+        <nav className="space-y-1">
+          {NAV.map(({ to, label, icon: Icon, end }) => (
+            <NavLink key={to} to={to} end={end} onClick={() => setOpen(false)}
+              className={({ isActive }) => cn(
+                'flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-semibold',
+                isActive ? 'bg-brand text-white' : 'text-ink hover:bg-brand-soft',
+              )}>
+              <Icon size={18} /> {label}
+            </NavLink>
+          ))}
+        </nav>
+      </aside>
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="sticky top-0 z-20 flex items-center gap-3 border-b border-line bg-surface/90 px-4 py-3 backdrop-blur">
+          <Button variant="ghost" size="sm" className="lg:hidden" aria-label="Menu" onClick={() => setOpen(!open)}><Menu size={18} /></Button>
+          <WorkspaceSwitcher />
+          <div className="ml-auto">
+            <Button variant="ghost" size="sm" onClick={async () => { await supabase.auth.signOut(); nav('/login') }}>
+              <LogOut size={16} /> Log out
+            </Button>
+          </div>
+        </header>
+        <main className="flex-1 p-4 sm:p-6"><Outlet /></main>
+      </div>
+    </div>
+  )
+}

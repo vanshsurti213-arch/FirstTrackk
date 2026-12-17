@@ -1,0 +1,27 @@
+@import '@fontsource-variable/inter';
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+  /* FirstFrame palette, taken from the logo: cobalt line-art on cream grid paper */
+  --color-brand: #0b3bb5;
+  --color-brand-dark: #082b87;
+  --color-brand-soft: #e6ecfb;
+  --color-cream: #faf7ee;
+  --color-surface: #ffffff;
+  --color-ink: #0f1b3d;
+  --color-muted: #6b7390;
+  --color-line: #e4dfd0;
+  --color-danger: #c62828;
+  --radius-card: 1rem;
+  --shadow-card: 0 1px 2px rgb(15 27 61 / 0.04), 0 6px 20px rgb(15 27 61 / 0.06);
+}
+
+body {
+  @apply bg-cream text-ink font-sans antialiased;
+  /* faint grid paper, as in the logo background */
+  background-image:
+    linear-gradient(to right, rgb(11 59 181 / 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(11 59 181 / 0.045) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
