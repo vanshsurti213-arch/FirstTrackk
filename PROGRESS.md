@@ -158,3 +158,4 @@
 - Test scripts now delete their throwaway access approvals.
 - Creator status (Active/Paused/Dropped, Admin and Manager only, table `creator_stage`, migration 0018), remove-creator button (blocked while the creator has payouts), "Views gained, 24h" tile back (7d stays removed).
 - Campaign totals keep counting assigned posts after a creator goes inactive or leaves the campaign; new "Creators by status" card on the campaign overview.
+- Refresh: top bar is now 'Refresh all'; each campaign has 'Refresh campaign' that queues only its creators (migration 0019, 10 min cooldown per campaign).

@@ -44,6 +44,19 @@ export function useRefreshWorkspace() {
   })
 }
 
+/** Refresh only the creators in one campaign. Joins the same queue, with its own 10 minute cooldown per campaign. */
+export function useRefreshCampaign(campaignId: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (): Promise<number> => {
+      const { data, error } = await supabase.rpc('request_refresh_campaign', { p_campaign: campaignId })
+      if (error) throw error
+      return data as number
+    },
+    onSettled: () => { qc.invalidateQueries({ queryKey: ['queue-status'] }); qc.invalidateQueries({ queryKey: ['creators'] }); qc.invalidateQueries({ queryKey: ['campaign-data', campaignId] }) },
+  })
+}
+
 /** Re-check accounts marked Unreadable (for example a private account that went public). A success makes them readable again. */
 export function useRetryUnreadable() {
   const { current } = useWorkspace()

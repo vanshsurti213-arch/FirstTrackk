@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Progress } from '@/components/ui/progress'
 import { CampaignStatusPill } from '@/components/CampaignStatusPill'
+import { RefreshCampaignButton } from '@/components/RefreshButton'
 import { useCampaignData } from '@/hooks/useCampaignData'
 import { useCreatorStats } from '@/hooks/useMetrics'
 import { creatorStatus } from '../../shared/metrics'
@@ -122,6 +123,7 @@ export default function CampaignDetail() {
         </div>
         <div className="flex gap-2">
           <Button variant="outline" onClick={exportCsv}><Download size={16} /> Export CSV</Button>
+          <RefreshCampaignButton campaignId={c.id} />
           {writable && <Button asChild variant="outline"><Link to={`/app/campaigns/${c.id}/edit`}><Pencil size={16} /> Edit</Link></Button>}
           {writable && <Button variant="ghost" onClick={async () => { if (confirm(`Delete "${c.name}"? Creators and posts are kept; only the campaign, its rules and assignments are removed.`)) { await del.mutateAsync(c.id); nav('/app/campaigns') } }}><Trash2 size={16} /></Button>}
         </div>

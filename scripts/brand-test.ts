@@ -199,6 +199,19 @@ try {
     assert.equal((await v.client.from('creators').delete().eq('id', cid).select()).data?.length ?? 0, 0)
     assert.equal(ok(await m.client.from('creators').delete().eq('id', cid).select()).length, 1)
   })
+  await check('refresh one campaign: only its creators are queued, with a cooldown; viewers and anon are refused', async () => {
+    const inC = ok(await admin.from('creators').insert({ workspace_id: a.ws, ig_handle: `refin_${stamp}`, account_status: 'readable' }).select('id').single()).id as string
+    const outC = ok(await admin.from('creators').insert({ workspace_id: a.ws, ig_handle: `refout_${stamp}`, account_status: 'readable' }).select('id').single()).id as string
+    const camp = ok(await admin.from('campaigns').insert({ workspace_id: a.ws, name: 'Refresh test', status: 'active' }).select('id').single()).id as string
+    ok(await admin.from('campaign_creators').insert({ workspace_id: a.ws, campaign_id: camp, creator_id: inC }).select())
+    assert.ok((await rpc(v.client, 'request_refresh_campaign', { p_campaign: camp })).error)
+    assert.ok((await rpc(anonC(), 'request_refresh_campaign', { p_campaign: camp })).error)
+    const r = await rpc(m.client, 'request_refresh_campaign', { p_campaign: camp })
+    assert.ifError(r.error); assert.equal(r.data, 1)
+    assert.ok(ok(await admin.from('creators').select('manual_requested_at').eq('id', inC).single()).manual_requested_at)
+    assert.equal(ok(await admin.from('creators').select('manual_requested_at').eq('id', outC).single()).manual_requested_at, null)
+    assert.match((await rpc(m.client, 'request_refresh_campaign', { p_campaign: camp })).error?.message ?? '', /cooldown/)
+  })
 } finally {
   await admin.from('workspaces').delete().in('created_by', users)
   for (const id of users) await admin.auth.admin.deleteUser(id)
