@@ -42,7 +42,7 @@ function Nav() {
         </nav>
         <div className="ml-auto flex items-center gap-2">
           <Button asChild variant="ghost" size="sm"><Link to="/login">Log in</Link></Button>
-          <Button asChild size="sm"><Link to="/signup">Get started</Link></Button>
+          <Button asChild size="sm"><Link to="/waitlist">Request access</Link></Button>
         </div>
       </div>
     </header>
@@ -60,11 +60,11 @@ export default function Landing() {
             <h1 className="text-4xl font-extrabold leading-[1.1] tracking-tight sm:text-5xl lg:text-[3.4rem]">Know every creator&rsquo;s numbers. <span className="text-brand">Pay with confidence.</span></h1>
             <p className="mt-5 max-w-xl text-lg text-muted">FirstTrackk follows your creators&rsquo; Instagram reels, rolls them up into campaigns, and turns approved posts into a payout sheet. No spreadsheets, no screenshots, no guessing.</p>
             <div className="mt-8 flex flex-wrap items-center gap-3">
-              <Button asChild size="lg"><Link to="/signup">Start free <ArrowRight size={18} /></Link></Button>
+              <Button asChild size="lg"><Link to="/waitlist">Request access <ArrowRight size={18} /></Link></Button>
               <Button asChild size="lg" variant="outline"><a href="#how">See how it works</a></Button>
             </div>
             <ul className="mt-8 grid gap-2 text-sm text-muted sm:grid-cols-2">
-              {['Official Instagram API, no passwords', 'Amounts in rupees, dates in IST', 'Each workspace fully isolated', 'Free while we are in early access'].map((t) => (
+              {['Official Instagram API, no passwords', 'Amounts in rupees, dates in IST', 'Each workspace fully isolated', 'Invite-only early access, free to use'].map((t) => (
                 <li key={t} className="flex items-center gap-2"><CheckCircle2 size={16} className="shrink-0 text-brand" /> {t}</li>
               ))}
             </ul>
@@ -158,14 +158,14 @@ export default function Landing() {
 
         <section id="pricing" className="mx-auto max-w-3xl scroll-mt-20 px-4 py-20 text-center">
           <h2 className="text-3xl font-extrabold tracking-tight sm:text-4xl">Simple pricing, coming soon</h2>
-          <p className="mt-3 text-muted">FirstTrackk is in early access and free to use while we build with our first teams. Pricing will be announced well before it changes, and you will never be charged without asking.</p>
+          <p className="mt-3 text-muted">FirstTrackk is invite-only early access, free to use while we build with our first teams. Request access and we will approve you. Pricing will be announced well before it changes, and you will never be charged without asking.</p>
           <div className="mx-auto mt-8 max-w-sm rounded-2xl border-2 border-brand bg-surface p-7 text-left shadow-card">
             <p className="text-sm font-bold text-brand">Early access</p>
             <p className="mt-1 text-4xl font-extrabold">Free</p>
             <ul className="mt-5 space-y-2 text-sm text-muted">
               {['Unlimited campaigns', 'Creators, posts and payouts', 'Team roles and brand sharing', 'Alerts and CSV export'].map((t) => <li key={t} className="flex items-center gap-2"><CheckCircle2 size={16} className="text-brand" /> {t}</li>)}
             </ul>
-            <Button asChild size="lg" className="mt-6 w-full"><Link to="/signup">Create your workspace</Link></Button>
+            <Button asChild size="lg" className="mt-6 w-full"><Link to="/waitlist">Request access</Link></Button>
           </div>
         </section>
 
@@ -185,7 +185,7 @@ export default function Landing() {
           <div className="rounded-3xl bg-brand px-6 py-14 text-center text-white sm:px-12">
             <h2 className="text-3xl font-extrabold tracking-tight sm:text-4xl">Stop chasing screenshots.</h2>
             <p className="mx-auto mt-3 max-w-xl text-white/80">Set up your workspace, add your first creators, and see real numbers today.</p>
-            <Button asChild size="lg" variant="outline" className="mt-7 border-white bg-white text-brand hover:bg-brand-soft"><Link to="/signup">Get started free</Link></Button>
+            <Button asChild size="lg" variant="outline" className="mt-7 border-white bg-white text-brand hover:bg-brand-soft"><Link to="/waitlist">Request access</Link></Button>
           </div>
         </section>
       </main>

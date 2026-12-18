@@ -21,6 +21,7 @@ const count = async (table: string, col: string, val: string) => {
 }
 
 const email = `ingest-${Date.now()}@example.com`
+await sb.from('access_requests').upsert({ email, status: 'approved' }, { onConflict: 'email' })
 const { data: u, error: ue } = await sb.auth.admin.createUser({ email, password: `Pw-${Date.now()}-x`, email_confirm: true })
 if (ue || !u.user) throw ue ?? new Error('no user')
 const { data: mem } = await sb.from('team_members').select('workspace_id').eq('user_id', u.user.id).single()

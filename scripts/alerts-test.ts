@@ -12,6 +12,7 @@ const users: string[] = []
 
 async function makeUser(tag: string) {
   const email = `alerts-${tag}-${stamp}@example.com`
+  await admin.from('access_requests').upsert({ email, status: 'approved' }, { onConflict: 'email' })
   const { data, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true })
   if (error || !data.user) throw error ?? new Error('createUser failed')
   users.push(data.user.id)

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { LayoutDashboard, Megaphone, Users, Film, Trophy, Wallet, UsersRound, Settings, LogOut, Menu, Bell } from 'lucide-react'
+import { LayoutDashboard, Megaphone, Users, Film, Trophy, Wallet, UsersRound, Settings, LogOut, Menu, Bell, UserCheck } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { cn } from '@/lib/utils'
 import { Logo } from './Logo'
@@ -10,6 +10,7 @@ import { useDateRange, type RangeDays } from '@/hooks/useDateRange'
 import { RefreshButton } from './RefreshButton'
 import { useWorkspace } from '@/hooks/useWorkspace'
 import { useUnreadAlertCount } from '@/hooks/useAlerts'
+import { useIsPlatformAdmin } from '@/hooks/useAccess'
 
 const NAV = [
   { to: '/app', label: 'Dashboard', icon: LayoutDashboard, end: true },
@@ -27,7 +28,8 @@ export function AppShell() {
   const { current } = useWorkspace()
   const loc = useLocation()
   const brand = current?.role === 'brand_viewer'
-  const items = brand ? NAV.filter((n) => n.to === '/app/campaigns') : NAV
+  const platform = useIsPlatformAdmin()
+  const items = brand ? NAV.filter((n) => n.to === '/app/campaigns') : platform.data ? [...NAV, { to: '/app/access', label: 'Access requests', icon: UserCheck }] : NAV
   const [open, setOpen] = useState(false)
   if (brand && !loc.pathname.startsWith('/app/campaigns')) return <Navigate to="/app/campaigns" replace />
 

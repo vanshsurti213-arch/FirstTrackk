@@ -8,6 +8,8 @@ import Landing from '@/pages/Landing'
 import { Privacy, Terms, DataDeletion } from '@/pages/Legal'
 import Login from '@/pages/Login'
 import Signup from '@/pages/Signup'
+import Waitlist from '@/pages/Waitlist'
+import Access from '@/pages/Access'
 import ForgotPassword from '@/pages/ForgotPassword'
 import ResetPassword from '@/pages/ResetPassword'
 import Dashboard from '@/pages/Dashboard'
@@ -66,6 +68,7 @@ export default function App() {
               <Route path="/share/:token" element={<SharedReport />} />
               <Route path="/login" element={<Login />} />
               <Route path="/signup" element={<Signup />} />
+              <Route path="/waitlist" element={<Waitlist />} />
               <Route path="/forgot-password" element={<ForgotPassword />} />
               <Route path="/reset-password" element={<ResetPassword />} />
               <Route path="/app" element={<RequireAuth><AppShell /></RequireAuth>}>
@@ -79,6 +82,7 @@ export default function App() {
                 <Route path="creators" element={<Creators />} />
                 <Route path="campaigns" element={<ByRole staff={<Campaigns />} brand={<BrandCampaignList />} />} />
                 <Route path="team" element={<Team />} />
+                <Route path="access" element={<Access />} />
                 <Route path="campaigns/new" element={<CampaignForm />} />
                 <Route path="campaigns/:id" element={<ByRole staff={<CampaignDetail />} brand={<BrandCampaignReport />} />} />
                 <Route path="campaigns/:id/edit" element={<CampaignForm />} />

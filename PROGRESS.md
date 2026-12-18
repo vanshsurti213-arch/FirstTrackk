@@ -145,3 +145,9 @@
 - Draft /privacy, /terms, /data-deletion (owner review needed, set `VITE_CONTACT_EMAIL`).
 - `vercel.json` (SPA rewrite, CSP and security headers). Docs: `docs/SECURITY.md`, `docs/META.md`, `docs/DEPLOY.md`.
 - User actions: enable leaked-password protection, confirm Supabase META_ACCESS_TOKEN is the long-lived one, review legal text.
+
+## Invite-only access (DONE)
+- Migration 0015: `access_requests` (waitlist), `platform_admins`, trigger `a_enforce_invite_only` on auth.users, RPCs `join_waitlist` (public), `decide_access` (platform admin). `invite-member` v2 auto-approves invitees.
+- UI: /waitlist, Google button on Login and Signup, Access requests page for the platform admin. `npm run test:access`.
+- Test scripts now pre-approve their throwaway emails. These tables are platform-level, so they have no workspace_id by design.
+- User action: set up the Google provider (steps in docs/DEPLOY.md).

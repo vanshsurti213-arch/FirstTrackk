@@ -33,6 +33,9 @@ Deno.serve(async (req: Request) => {
   if (isAdmin !== true) return json({ error: 'Only Admins can invite people.' }, 403)
 
   const admin = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } })
+  // Invite-only: an Admin inviting someone counts as approval for that email.
+  const { error: apErr } = await admin.from('access_requests').upsert({ email, status: 'approved', decided_at: new Date().toISOString() }, { onConflict: 'email' })
+  if (apErr) return json({ error: 'Could not approve that email.' }, 500)
   let userId: string | null = null
   let isNew = false
   const invited = await admin.auth.admin.inviteUserByEmail(email, body.redirect_to ? { redirectTo: body.redirect_to } : undefined)
