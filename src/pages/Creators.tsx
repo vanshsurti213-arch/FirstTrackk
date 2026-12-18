@@ -221,8 +221,9 @@ export default function Creators() {
                     <td className="p-3 text-right tabular-nums">{num(c.best_views)} <ViewBadge views={c.best_views} /></td>
                     <td className="p-3 whitespace-nowrap">{formatIST(c.last_post_at)}</td>
                     <td className="p-3">
-                      <StatusPill c={c} />
-                      {writable && stages.data?.get(c.creator_id) && <span className="ml-1"><Pill tone={stages.data.get(c.creator_id) === 'active' ? 'brand' : 'warn'}>{STAGE_LABEL[stages.data.get(c.creator_id)!]}</Pill></span>}
+                      {writable && stages.data?.get(c.creator_id)
+                        ? <span title="Set manually. Choose Auto to go back to the automatic status."><Pill tone={stages.data.get(c.creator_id) === 'active' ? 'brand' : 'warn'}>{STAGE_LABEL[stages.data.get(c.creator_id)!]}</Pill></span>
+                        : <StatusPill c={c} />}
                       {c.account_status !== 'unreadable' && c.last_fetch_status && c.last_fetch_status !== 'ok' && (
                         <span className="ml-2 text-xs text-muted" title="The last refresh did not succeed. The account is not marked Unreadable for this.">retrying ({c.last_fetch_status.replace('_', ' ')})</span>
                       )}
