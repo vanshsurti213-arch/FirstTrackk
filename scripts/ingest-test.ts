@@ -107,6 +107,7 @@ try {
   const del = await sb.from('workspaces').delete().eq('id', ws)
   if (del.error) console.error('cleanup of workspace failed:', del.error.message)
   await sb.auth.admin.deleteUser(u.user.id)
+await sb.from("access_requests").delete().eq("email", email)
 }
 console.log(failures ? `\n${failures} check(s) failed` : '\nAll ingest checks passed')
 process.exitCode = failures ? 1 : 0

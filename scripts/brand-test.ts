@@ -188,6 +188,7 @@ try {
 } finally {
   await admin.from('workspaces').delete().in('created_by', users)
   for (const id of users) await admin.auth.admin.deleteUser(id)
+  await admin.from('access_requests').delete().like('email', `%-${stamp}@example.com`) // remove this run's throwaway approvals
 }
 console.log(failures ? `\n${failures} check(s) failed` : '\nAll brand access checks passed')
 process.exitCode = failures ? 1 : 0

@@ -35,8 +35,9 @@ export function AppShell() {
 
   return (
     <div className="min-h-screen lg:flex">
+      {open && <button aria-label="Close menu" className="fixed inset-0 z-20 bg-black/30 lg:hidden" onClick={() => setOpen(false)} />}
       <aside className={cn(
-        'fixed inset-y-0 left-0 z-30 w-60 border-r border-line bg-surface p-4 transition-transform lg:static lg:translate-x-0',
+        'fixed inset-y-0 left-0 z-30 w-64 max-w-[85vw] overflow-y-auto border-r border-line bg-surface p-4 transition-transform lg:static lg:translate-x-0',
         open ? 'translate-x-0' : '-translate-x-full',
       )}>
         <div className="mb-6 px-2"><Logo /></div>
@@ -53,19 +54,19 @@ export function AppShell() {
         </nav>
       </aside>
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-20 flex items-center gap-3 border-b border-line bg-surface/90 px-4 py-3 backdrop-blur">
+        <header className="sticky top-0 z-20 flex h-[57px] items-center gap-2 border-b border-line bg-surface/90 px-3 backdrop-blur sm:gap-3 sm:px-4">
           <Button variant="ghost" size="sm" className="lg:hidden" aria-label="Menu" onClick={() => setOpen(!open)}><Menu size={18} /></Button>
           <WorkspaceSwitcher />
           <div className="ml-auto flex items-center gap-2">
             {!brand && <><AlertBell />
             <RangeSelect />
             <RefreshButton /></>}
-            <Button variant="ghost" size="sm" onClick={async () => { await supabase.auth.signOut(); nav('/login') }}>
-              <LogOut size={16} /> Log out
+            <Button variant="ghost" size="sm" aria-label="Log out" onClick={async () => { await supabase.auth.signOut(); nav('/login') }}>
+              <LogOut size={16} /> <span className="hidden sm:inline">Log out</span>
             </Button>
           </div>
         </header>
-        <main className="flex-1 p-4 sm:p-6"><Outlet /></main>
+        <main className="flex-1 p-3 sm:p-6"><Outlet /></main>
       </div>
     </div>
   )
@@ -74,9 +75,9 @@ export function AppShell() {
 function RangeSelect() {
   const { days, setDays } = useDateRange()
   return (
-    <select aria-label="Date range" className="h-8 rounded-lg border border-line bg-surface px-2 text-sm" value={days}
+    <select aria-label="Date range" className="h-8 max-w-[7.5rem] rounded-lg border border-line bg-surface px-1.5 text-sm sm:max-w-none sm:px-2" value={days}
       onChange={(e) => setDays(Number(e.target.value) as RangeDays)}>
-      <option value={7}>Last 7 days</option><option value={30}>Last 30 days</option><option value={90}>Last 90 days</option>
+      <option value={7}>7 days</option><option value={30}>30 days</option><option value={90}>90 days</option>
     </select>
   )
 }

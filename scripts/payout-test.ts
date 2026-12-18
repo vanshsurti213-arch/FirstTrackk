@@ -53,17 +53,17 @@ try {
   const rOff = await mk('off', 2, 5000, 'reaction', 'active', false) // not assigned
   const row = (reel: string, views: number, amount = 30000, extra: object = {}) => ({ workspace_id: a.ws, campaign_id: camp, reel_id: reel, creator_id: cr, views_frozen: views, amount_paise: amount, ...extra })
 
-  await check('warm-up: the first 2 posts need 1,000 views (999 refused, 1,000 approved)', async () => {
-    assert.match((await m.client.from('payouts').insert(row(r999, 999)).select()).error?.message ?? '', /threshold/)
+  await check('no warm-up rule: first posts are approved like any other, with no view minimum', async () => {
+    ok(await m.client.from('payouts').insert(row(r999, 999)).select())
     ok(await m.client.from('payouts').insert(row(r1000, 1000)).select())
   })
   await check('the third post and later have no view minimum, and need no format at the database level', async () => {
     ok(await m.client.from('payouts').insert(row(rLow, 100)).select())
     ok(await m.client.from('payouts').delete().eq('reel_id', rLow))
   })
-  await check('the warm-up view reads: posts 1 and 2 are warm-up, in posting order', async () => {
-    const w = ok(await m.client.from('warmup_status').select('reel_id, post_no').eq('campaign_id', camp)) as { reel_id: string; post_no: number }[]
-    assert.deepEqual(w.map((x) => [x.reel_id, Number(x.post_no)]).sort((x, y) => Number(x[1]) - Number(y[1])), [[r1000, 1], [r999, 2]])
+  await check('nothing is flagged as a warm-up post', async () => {
+    const w = ok(await m.client.from('warmup_status').select('reel_id').eq('campaign_id', camp))
+    assert.equal(w.length, 0)
   })
   await check('removed and unassigned posts cannot be approved', async () => {
     assert.match((await m.client.from('payouts').insert(row(rGone, 100)).select()).error?.message ?? '', /removed/)
@@ -105,7 +105,7 @@ try {
     assert.equal(ok(await admin.from('payouts').select('id').eq('reel_id', r1000)).length, 0)
   })
   await check('viewer can read payouts but not write; another workspace sees nothing; anon sees nothing', async () => {
-    assert.equal(ok(await v.client.from('payouts').select('id').eq('workspace_id', a.ws)).length, 1)
+    assert.equal(ok(await v.client.from('payouts').select('id').eq('workspace_id', a.ws)).length, 2)
     assert.ok((await v.client.from('payouts').insert(row(r1000, 1000)).select()).error)
     assert.equal((await b.client.from('payouts').select('id').eq('workspace_id', a.ws)).data?.length ?? 0, 0)
     assert.equal((await createClient(url!, anon!, { auth: { persistSession: false } }).from('payouts').select('id')).data?.length ?? 0, 0)
@@ -143,6 +143,7 @@ try {
 } finally {
   await admin.from('workspaces').delete().in('created_by', users)
   for (const id of users) await admin.auth.admin.deleteUser(id)
+  await admin.from('access_requests').delete().like('email', `%-${stamp}@example.com`) // remove this run's throwaway approvals
 }
 console.log(failures ? `\n${failures} check(s) failed` : '\nAll payout checks passed')
 process.exitCode = failures ? 1 : 0

@@ -12,28 +12,10 @@ import {
 import { canWrite, isAdmin } from '@/lib/roles'
 import { formatIST, num } from '@/lib/format'
 import { toCsv } from '../../../shared/csv'
-import { formatPaise, paiseToInput, parseRupeesToPaise } from '../../../shared/money'
+import { formatPaise } from '../../../shared/money'
 import { calcPayout, payable, REASON_TEXT, summarizeByCreator } from '../../../shared/payout'
 
 const STATUS_LABEL = { approved: 'Approved', paid: 'Paid', partly_paid: 'Partly paid' } as const
-
-function TdsInput({ row, disabled }: { row: PayoutRow; disabled: boolean }) {
-  const edit = usePayoutEdit()
-  const [v, setV] = useState(paiseToInput(row.tds_paise))
-  const [err, setErr] = useState<string | null>(null)
-  return (
-    <div>
-      <Input disabled={disabled} className="h-8 w-24 text-right" inputMode="decimal" aria-label="TDS in rupees" value={v} onChange={(e) => { setV(e.target.value); setErr(null) }}
-        onBlur={() => {
-          const p = v.trim() === '' ? 0 : parseRupeesToPaise(v)
-          if (p === null) return setErr('Enter a rupee amount')
-          if (p > row.amount_paise + row.bonus_paise) return setErr('More than the payout')
-          if (p !== row.tds_paise) edit.mutate({ ids: [row.id], patch: { tds_paise: p } }, { onError: (e) => setErr((e as Error).message) })
-        }} />
-      {err && <p role="alert" className="text-xs text-danger">{err}</p>}
-    </div>
-  )
-}
 
 function DetailsModal({ creatorId, handle, onClose }: { creatorId: string; handle: string; onClose: () => void }) {
   const q = usePaymentDetails(creatorId)
@@ -108,11 +90,11 @@ export function CampaignPayouts({ campaignId, campaignName }: { campaignId: stri
   const pickedApproved = pickedPay.filter((p) => p.status === 'approved')
 
   const exportCsv = () => {
-    const head = ['Creator', 'Approved videos', 'Views', 'Earned (INR)', 'Bonus (INR)', 'TDS (INR)', 'Payable (INR)', 'Status', 'Invoice', ...(admin ? ['UPI', 'GST'] : [])]
+    const head = ['Creator', 'Approved videos', 'Views', 'Earned (INR)', 'Bonus (INR)', 'Payable (INR)', 'Status', 'Invoice', ...(admin ? ['UPI', 'GST'] : [])]
     const inv = (id: string) => { const s = new Set(data.payouts.filter((p) => p.creator_id === id).map((p) => p.invoice_status)); return s.size === 1 ? [...s][0] : s.size ? 'mixed' : '' }
     const body = view.totals.map((t) => {
       const c = contacts.data?.get(t.creator_id)
-      return [`@${view.handles.get(t.creator_id) ?? ''}`, t.videos, t.views, t.earned_paise / 100, t.bonus_paise / 100, t.tds_paise / 100, t.payable_paise / 100, STATUS_LABEL[t.status], inv(t.creator_id),
+      return [`@${view.handles.get(t.creator_id) ?? ''}`, t.videos, t.views, t.earned_paise / 100, t.bonus_paise / 100, t.payable_paise / 100, STATUS_LABEL[t.status], inv(t.creator_id),
         ...(admin ? [c?.upi_id ?? '', c?.gst ?? ''] : [])]
     })
     const blob = new Blob(['\uFEFF' + toCsv([head, ...body])], { type: 'text/csv;charset=utf-8' })
@@ -131,7 +113,7 @@ export function CampaignPayouts({ campaignId, campaignName }: { campaignId: stri
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        {[['Pending approval', formatPaise(pendingTotal), `${pending.length} posts`], ['Approved, to pay', formatPaise(sum('approved')), 'after TDS'], ['Paid', formatPaise(sum('paid')), 'after TDS'], ['Rule', data.rules.model === 'per_format' ? 'Per format' : data.rules.model === 'fixed' ? 'Fixed per video' : 'CPM', 'edit in the campaign form']].map(([k, v, s]) => (
+        {[['Pending approval', formatPaise(pendingTotal), `${pending.length} posts`], ['Approved, to pay', formatPaise(sum('approved')), 'to creators'], ['Paid', formatPaise(sum('paid')), 'to creators'], ['Rule', data.rules.model === 'per_format' ? 'Per format' : data.rules.model === 'fixed' ? 'Fixed per video' : 'CPM', 'edit in the campaign form']].map(([k, v, s]) => (
           <Card key={k} className="p-4"><p className="text-xs uppercase tracking-wide text-muted">{k}</p><p className="mt-1 text-xl font-extrabold tabular-nums">{v}</p><p className="text-xs text-muted">{s}</p></Card>
         ))}
       </div>
@@ -143,14 +125,14 @@ export function CampaignPayouts({ campaignId, campaignName }: { campaignId: stri
         </div>
         {view.totals.length === 0 ? <p className="p-4 pt-0 text-sm text-muted">Nothing approved yet. Approve posts below and they are counted here.</p> : (
           <table className="w-full min-w-[760px] text-sm">
-            <thead className="text-left text-xs uppercase tracking-wide text-muted"><tr><th className="p-3">Creator</th><th className="p-3 text-right">Videos</th><th className="p-3 text-right">Views</th><th className="p-3 text-right">Earned</th><th className="p-3 text-right">Bonus</th><th className="p-3 text-right">TDS</th><th className="p-3 text-right">Payable</th><th className="p-3">Status</th>{admin && <th className="p-3" />}</tr></thead>
+            <thead className="text-left text-xs uppercase tracking-wide text-muted"><tr><th className="p-3">Creator</th><th className="p-3 text-right">Videos</th><th className="p-3 text-right">Views</th><th className="p-3 text-right">Earned</th><th className="p-3 text-right">Bonus</th><th className="p-3 text-right">Payable</th><th className="p-3">Status</th>{admin && <th className="p-3" />}</tr></thead>
             <tbody>
               {view.totals.map((t) => (
                 <tr key={t.creator_id} className="border-t border-line/60">
                   <td className="p-3 font-semibold">@{view.handles.get(t.creator_id) ?? '—'}</td>
                   <td className="p-3 text-right tabular-nums">{t.videos}</td><td className="p-3 text-right tabular-nums">{num(t.views)}</td>
                   <td className="p-3 text-right tabular-nums">{formatPaise(t.earned_paise)}</td><td className="p-3 text-right tabular-nums">{formatPaise(t.bonus_paise)}</td>
-                  <td className="p-3 text-right tabular-nums">{formatPaise(t.tds_paise)}</td><td className="p-3 text-right font-bold tabular-nums">{formatPaise(t.payable_paise)}</td>
+                  <td className="p-3 text-right font-bold tabular-nums">{formatPaise(t.payable_paise)}</td>
                   <td className="p-3"><Pill tone={t.status === 'paid' ? 'brand' : 'warn'}>{STATUS_LABEL[t.status]}</Pill></td>
                   {admin && <td className="p-3"><Button size="sm" variant="ghost" onClick={() => setDetails({ id: t.creator_id, handle: view.handles.get(t.creator_id) ?? '' })}>Payment details</Button></td>}
                 </tr>
@@ -173,7 +155,7 @@ export function CampaignPayouts({ campaignId, campaignName }: { campaignId: stri
         {msg && <p role="alert" className="px-4 pb-2 text-sm text-danger">{msg}</p>}
         {view.rows.length === 0 ? <p className="p-4 pt-0 text-sm text-muted">No posts are assigned to this campaign yet.</p> : (
           <table className="w-full min-w-[980px] text-sm">
-            <thead className="text-left text-xs uppercase tracking-wide text-muted"><tr>{writable && <th className="p-3" />}<th className="p-3">Post</th><th className="p-3">Creator</th><th className="p-3">Posted (IST)</th><th className="p-3 text-right">Views</th><th className="p-3 text-right">Amount</th><th className="p-3 text-right">Bonus</th><th className="p-3 text-right">TDS</th><th className="p-3 text-right">Payable</th><th className="p-3">Invoice</th><th className="p-3">Status</th></tr></thead>
+            <thead className="text-left text-xs uppercase tracking-wide text-muted"><tr>{writable && <th className="p-3" />}<th className="p-3">Post</th><th className="p-3">Creator</th><th className="p-3">Posted (IST)</th><th className="p-3 text-right">Views</th><th className="p-3 text-right">Amount</th><th className="p-3 text-right">Bonus</th><th className="p-3 text-right">Payable</th><th className="p-3">Invoice</th><th className="p-3">Status</th></tr></thead>
             <tbody>
               {view.rows.map((x) => {
                 const amt = x.p ? x.p.amount_paise : x.calc?.ok ? x.calc.amount_paise : null
@@ -183,10 +165,9 @@ export function CampaignPayouts({ campaignId, campaignName }: { campaignId: stri
                   <tr key={x.r.id} className="border-t border-line/60">
                     {writable && <td className="p-3"><input type="checkbox" aria-label="Select post" disabled={!selectable || (x.p?.status === 'paid')} checked={picked.has(x.r.id)} onChange={() => setPicked((s) => { const n = new Set(s); if (n.has(x.r.id)) n.delete(x.r.id); else n.add(x.r.id); return n })} /></td>}
                     <td className="max-w-xs truncate p-3">{x.r.permalink ? <a className="text-brand hover:underline" href={x.r.permalink} target="_blank" rel="noreferrer">{x.r.caption?.slice(0, 60) || 'Open'}</a> : x.r.caption?.slice(0, 60) || '—'}</td>
-                    <td className="p-3">@{x.r.ig_handle}{x.r.warmup && <span className="ml-1" title="One of the creator's first 2 posts in this campaign. It must reach the view threshold before it can be approved."><Pill tone="brand">Warm-up {x.r.post_no}/2</Pill></span>}</td><td className="p-3 whitespace-nowrap">{formatIST(x.r.posted_at)}</td>
+                    <td className="p-3">@{x.r.ig_handle}</td><td className="p-3 whitespace-nowrap">{formatIST(x.r.posted_at)}</td>
                     <td className="p-3 text-right tabular-nums" title={x.p ? 'Frozen at approval' : 'Live'}>{num(x.p ? x.p.views_frozen : x.r.latest_views)}</td>
                     <td className="p-3 text-right tabular-nums">{formatPaise(amt)}</td><td className="p-3 text-right tabular-nums">{formatPaise(bon)}</td>
-                    <td className="p-3 text-right">{x.p ? <TdsInput key={x.p.tds_paise} row={x.p} disabled={!writable || x.p.status === 'paid'} /> : '—'}</td>
                     <td className="p-3 text-right font-semibold tabular-nums">{x.p ? formatPaise(payable(x.p.amount_paise, x.p.bonus_paise, x.p.tds_paise)) : amt === null ? '—' : formatPaise(amt + (bon ?? 0))}</td>
                     <td className="p-3">{x.p ? (
                       <select aria-label="Invoice status" disabled={!writable} className="h-8 rounded-lg border border-line bg-surface px-1 text-xs" value={x.p.invoice_status}

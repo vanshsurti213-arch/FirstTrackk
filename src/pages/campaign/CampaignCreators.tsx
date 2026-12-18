@@ -2,15 +2,16 @@ import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
+import { CreatorCampaignPanel } from './CreatorCampaignPanel'
 import { useCreators, useAddCreators } from '@/hooks/useCreators'
-import { useAddCampaignCreators, useRemoveCampaignCreator, useUpdateCampaignCreator, type CampaignCreatorRow, type ReelFormat } from '@/hooks/useCampaignData'
+import { useAddCampaignCreators, useRemoveCampaignCreator, useUpdateCampaignCreator, type Assignment, type CampaignCreatorRow, type CampaignReel, type ReelFormat } from '@/hooks/useCampaignData'
 import { useWorkspace } from '@/hooks/useWorkspace'
 import { supabase } from '@/lib/supabase'
 import { canWrite } from '@/lib/roles'
 import { parseHandles } from '../../../shared/handles'
 import { paiseToInput, parseRupeesToPaise } from '../../../shared/money'
 
-function Row({ row, writable }: { row: CampaignCreatorRow; writable: boolean }) {
+function Row({ row, writable, onOpen }: { row: CampaignCreatorRow; writable: boolean; onOpen: () => void }) {
   const upd = useUpdateCampaignCreator()
   const del = useRemoveCampaignCreator()
   const [cohort, setCohort] = useState(row.cohort ?? '')
@@ -18,7 +19,7 @@ function Row({ row, writable }: { row: CampaignCreatorRow; writable: boolean }) 
   const [err, setErr] = useState<string | null>(null)
   return (
     <tr className="border-b border-line/60 last:border-0">
-      <td className="p-3 font-semibold">@{row.creators?.ig_handle ?? '—'}</td>
+      <td className="p-3 font-semibold"><button type="button" className="text-brand hover:underline" title="Open this creator's dashboard for the campaign" onClick={onOpen}>@{row.creators?.ig_handle ?? '—'}</button></td>
       <td className="p-3">
         <select disabled={!writable} className="h-9 rounded-lg border border-line bg-surface px-2 text-sm" value={row.format ?? ''}
           onChange={(e) => upd.mutate({ id: row.id, patch: { format: (e.target.value || null) as ReelFormat | null } })}>
@@ -42,7 +43,7 @@ function Row({ row, writable }: { row: CampaignCreatorRow; writable: boolean }) 
   )
 }
 
-export function CampaignCreators({ campaignId, creators }: { campaignId: string; creators: CampaignCreatorRow[] }) {
+export function CampaignCreators({ campaignId, creators, reels, assignments }: { campaignId: string; creators: CampaignCreatorRow[]; reels: CampaignReel[]; assignments: Assignment[] }) {
   const { current } = useWorkspace()
   const writable = canWrite(current?.role)
   const all = useCreators()
@@ -51,6 +52,9 @@ export function CampaignCreators({ campaignId, creators }: { campaignId: string;
   const [picked, setPicked] = useState<Set<string>>(new Set())
   const [bulk, setBulk] = useState('')
   const [msg, setMsg] = useState<string | null>(null)
+  const [openId, setOpenId] = useState<string | null>(null)
+  const assigned = new Set(assignments.filter((a) => a.state === 'assigned').map((a) => a.reel_id))
+  const opened = creators.find((c) => c.creator_id === openId)
   const inCampaign = new Set(creators.map((c) => c.creator_id))
   const available = (all.data ?? []).filter((c) => !inCampaign.has(c.id))
   const parsed = parseHandles(bulk)
@@ -74,6 +78,8 @@ export function CampaignCreators({ campaignId, creators }: { campaignId: string;
 
   return (
     <div className="space-y-4">
+      {opened && <CreatorCampaignPanel handle={opened.creators?.ig_handle ?? ''} creatorId={opened.creator_id} posts={reels.filter((r) => r.creator_id === opened.creator_id && assigned.has(r.id))} onClose={() => setOpenId(null)} />}
+      {creators.length > 0 && <p className="text-sm text-muted">Tap a creator's handle to see their posts and posting calendar for this campaign.</p>}
       <Card className="overflow-x-auto">
         {creators.length === 0 ? (
           <p className="p-6 text-center text-sm text-muted">No creators in this campaign yet. Add some below.</p>
@@ -82,7 +88,7 @@ export function CampaignCreators({ campaignId, creators }: { campaignId: string;
             <thead className="border-b border-line text-left text-xs uppercase tracking-wide text-muted">
               <tr><th className="p-3">Creator</th><th className="p-3" title="Only a default. Each post is tagged on the Posts page.">Default format</th><th className="p-3">Cohort</th><th className="p-3">Pay rate (₹)</th><th className="p-3" /></tr>
             </thead>
-            <tbody>{creators.map((c) => <Row key={c.id} row={c} writable={writable} />)}</tbody>
+            <tbody>{creators.map((c) => <Row key={c.id} row={c} writable={writable} onOpen={() => setOpenId(c.creator_id)} />)}</tbody>
           </table>
         )}
       </Card>

@@ -49,7 +49,7 @@ export default function Alerts() {
         <Card className="p-10 text-center">
           <Bell className="mx-auto text-muted" />
           <h2 className="mt-2 text-lg font-bold">No alerts yet</h2>
-          <p className="mx-auto mt-1 max-w-md text-sm text-muted">You are told about new posts, viral spikes, warm-up posts, creators who stop posting, unreadable accounts and the Meta token running out. Each alert appears once.</p>
+          <p className="mx-auto mt-1 max-w-md text-sm text-muted">You are told about new posts, viral spikes, creators who stop posting, unreadable accounts and the Meta token running out. Each alert appears once.</p>
         </Card>
       )}
       {data && data.length > 0 && <Card className="px-4"><ul className="divide-y divide-line/60">{data.map((a) => <AlertItem key={a.id} a={a} />)}</ul></Card>}

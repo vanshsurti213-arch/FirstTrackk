@@ -32,7 +32,7 @@ export function ProductPreview() {
         </div>
         <div className="grid gap-4 p-4 sm:grid-cols-[1fr_1.2fr] sm:p-5">
           <div className="grid grid-cols-2 gap-3">
-            {[['Total views', '18.4L'], ['Posts', '312'], ['Creators', '48'], ['Warm-up pending', '3']].map(([k, v]) => (
+            {[['Total views', '18.4L'], ['Posts', '312'], ['Creators', '48'], ['Needs format', '3']].map(([k, v]) => (
               <div key={k} className="rounded-xl border border-line p-3"><p className="text-[10px] uppercase tracking-wide text-muted">{k}</p><p className="text-xl font-extrabold tabular-nums">{v}</p></div>
             ))}
           </div>

@@ -92,7 +92,7 @@ export default function CampaignDetail() {
         </div>
       </div>
 
-      <div className="sticky top-[57px] z-10 -mx-4 mb-4 flex gap-1 overflow-x-auto border-b border-line bg-cream/95 px-4 backdrop-blur sm:-mx-6 sm:px-6">
+      <div className="sticky top-[57px] z-10 -mx-3 mb-4 flex gap-1 overflow-x-auto border-b border-line bg-cream/95 px-3 backdrop-blur sm:-mx-6 sm:px-6">
         {TABS.filter((t) => t !== 'sharing' || writable).map((t) => (
           <button key={t} onClick={() => setTab(t)} className={`whitespace-nowrap border-b-2 px-3 py-2 text-sm font-semibold ${tab === t ? 'border-brand text-brand' : 'border-transparent text-muted hover:text-ink'}`}>
             {TAB_LABEL[t]}{t === 'posts' && derived.suggestions.length > 0 && <span className="ml-1.5 rounded-full bg-brand px-1.5 py-0.5 text-[10px] text-white">{derived.suggestions.length}</span>}
@@ -117,7 +117,6 @@ export default function CampaignDetail() {
             <ul className="mt-2 grid gap-1 sm:grid-cols-2">
               <li>Reaction: <b>{formatPaise(r.reaction_rate_paise)}</b></li>
               <li>Talking Head: <b>{formatPaise(r.talking_head_rate_paise)}</b></li>
-              <li>Warm-up posts (creator's first 2): <b>{formatPaise(r.trial_rate_paise)}</b> once they pass {num(r.trial_threshold_views)} views</li>
               {r.model === 'fixed' && <li>Fixed per video: <b>{formatPaise(r.fixed_rate_paise)}</b></li>}
               {r.model === 'cpm' && <li>CPM: <b>{formatPaise(r.cpm_paise)}</b> per 1,000 views</li>}
             </ul>
@@ -127,7 +126,7 @@ export default function CampaignDetail() {
         </div>
       )}
 
-      {tab === 'creators' && <CampaignCreators campaignId={c.id} creators={data.data.creators} />}
+      {tab === 'creators' && <CampaignCreators campaignId={c.id} creators={data.data.creators} reels={data.data.reels} assignments={data.data.assignments} />}
       {tab === 'posts' && <CampaignPosts campaignId={c.id} reels={data.data.reels} assignments={data.data.assignments} suggestions={derived.suggestions} />}
 
       {tab === 'leaderboard' && (

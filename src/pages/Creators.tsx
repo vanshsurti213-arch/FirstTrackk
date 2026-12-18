@@ -11,7 +11,7 @@ import { useCreatorStats, type CreatorStat } from '@/hooks/useMetrics'
 import { creatorStatus } from '../../shared/metrics'
 import { ViewBadge } from '@/components/Badges'
 import { useWorkspace } from '@/hooks/useWorkspace'
-import { friendlyQueueError, useQueueStatus, useRefreshCreator } from '@/hooks/useQueue'
+import { friendlyQueueError, useRetryUnreadable, useQueueStatus, useRefreshCreator } from '@/hooks/useQueue'
 import { canWrite } from '@/lib/roles'
 import { formatIST, num } from '@/lib/format'
 
@@ -100,17 +100,33 @@ function QueueBar() {
   )
 }
 
-function RowRefresh({ id }: { id: string }) {
+function RowRefresh({ id, retry }: { id: string; retry?: boolean }) {
   const r = useRefreshCreator()
   const [msg, setMsg] = useState<string | null>(null)
   return (
     <span className="inline-flex items-center gap-1">
-      <Button variant="ghost" size="sm" aria-label="Refresh this creator" disabled={r.isPending}
+      <Button variant="ghost" size="sm" aria-label={retry ? 'Retry this unreadable creator' : 'Refresh this creator'} disabled={r.isPending}
         onClick={async () => { setMsg(null); try { await r.mutateAsync(id); setMsg('Queued') } catch (e) { setMsg(friendlyQueueError(e)) } }}>
-        <RefreshCw size={14} />
+        <RefreshCw size={14} />{retry && <span className="ml-1 text-xs">Retry</span>}
       </Button>
       {msg && <span className="text-xs text-muted">{msg}</span>}
     </span>
+  )
+}
+
+function RetryUnreadable({ count }: { count: number }) {
+  const retry = useRetryUnreadable()
+  const [msg, setMsg] = useState<string | null>(null)
+  if (count === 0) return null
+  return (
+    <Card className="mb-3 flex flex-wrap items-center gap-3 p-3 text-sm">
+      <p className="mr-auto"><b>{count}</b> account{count === 1 ? ' is' : 's are'} unreadable (private, renamed or not a Creator/Business account). If they have changed, re-check them and any that are now readable will start tracking.</p>
+      <Button size="sm" variant="outline" disabled={retry.isPending}
+        onClick={async () => { setMsg(null); try { const n = await retry.mutateAsync(); setMsg(`Queued ${n}. Results appear as Meta's quota allows.`) } catch (e) { setMsg(friendlyQueueError(e)) } }}>
+        <RefreshCw size={14} className={retry.isPending ? 'animate-spin' : ''} /> Retry unreadable ({count})
+      </Button>
+      {msg && <span role="status" className="text-xs text-muted">{msg}</span>}
+    </Card>
   )
 }
 
@@ -134,6 +150,7 @@ export default function Creators() {
         )}
       </div>
       <QueueBar />
+      {writable && <RetryUnreadable count={(data ?? []).filter((c) => c.account_status === 'unreadable').length} />}
       {panel && <AddPanel mode={panel} onClose={() => setPanel(null)} />}
 
       {isLoading && <div className="space-y-2">{[0, 1, 2].map((i) => <div key={i} className="h-12 animate-pulse rounded-xl bg-line/60" />)}</div>}
@@ -154,7 +171,7 @@ export default function Creators() {
 
       {data && data.length > 0 && (
         <>
-          <div className="sticky top-[57px] z-10 -mx-4 mb-3 bg-cream/95 px-4 py-2 backdrop-blur sm:-mx-6 sm:px-6">
+          <div className="sticky top-[57px] z-10 -mx-3 mb-3 bg-cream/95 px-3 py-2 backdrop-blur sm:-mx-6 sm:px-6">
             <Input className="max-w-xs" placeholder="Search creators" value={q} onChange={(e) => setQ(e.target.value)} />
           </div>
           <Card className="overflow-x-auto">
@@ -185,7 +202,7 @@ export default function Creators() {
                       )}
                     </td>
                     <td className="p-3 text-muted">{formatIST(c.last_fetched_at)}</td>
-                    <td className="p-3 text-right">{writable && c.account_status !== 'unreadable' && <RowRefresh id={c.creator_id} />}</td>
+                    <td className="p-3 text-right">{writable && <RowRefresh id={c.creator_id} retry={c.account_status === 'unreadable'} />}</td>
                   </tr>
                 ))}
               </tbody>

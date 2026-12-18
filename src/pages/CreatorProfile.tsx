@@ -5,10 +5,11 @@ import { Card } from '@/components/ui/card'
 import { Pill } from '@/components/ui/pill'
 import { ViewBadge } from '@/components/Badges'
 import { LineSeries, ChartBox } from '@/components/charts'
+import { PostingCalendar } from '@/components/PostingCalendar'
 import { useCreatorFollowers, useCreatorNotes, useCreatorStats, useReels } from '@/hooks/useMetrics'
 import { useWorkspace } from '@/hooks/useWorkspace'
 import { canWrite } from '@/lib/roles'
-import { formatIST, istDay, istDaysAgo, num, rate, signed } from '@/lib/format'
+import { formatIST, istDay, num, rate, signed } from '@/lib/format'
 import { creatorStatus } from '../../shared/metrics'
 
 function Notes({ id, initial }: { id: string; initial: string | null }) {
@@ -37,9 +38,7 @@ export default function CreatorProfile() {
   if (!c) return <p>Creator not found. <Link className="text-brand" to="/app/creators">Back to creators</Link></p>
   const st = creatorStatus({ account_status: c.account_status, trial_pending: c.trial_pending, last_post_at: c.last_post_at })
 
-  // Posting calendar: last 30 IST days, one cell per day, filled when the creator posted.
-  const posted = new Set((reels.data?.rows ?? []).map((r) => (r.posted_at ? istDay(r.posted_at) : '')))
-  const days = Array.from({ length: 30 }, (_, i) => istDaysAgo(29 - i))
+  const postedDays = (reels.data?.rows ?? []).map((r) => (r.posted_at ? istDay(r.posted_at) : ''))
   const fl = (followers.data ?? []).filter((f) => f.followers !== null)
 
   return (
@@ -58,11 +57,8 @@ export default function CreatorProfile() {
       <div className="grid gap-4 md:grid-cols-2">
         <ChartBox title="Followers over time" empty={fl.length < 2 ? 'Needs at least two refreshes.' : null}><LineSeries data={fl} xKey="fetched_at" yKey="followers" label="Followers" /></ChartBox>
         <Card className="p-4">
-          <h3 className="font-bold">Posting calendar (last 30 days, IST)</h3>
-          <div className="mt-3 grid grid-cols-10 gap-1.5">
-            {days.map((d) => <div key={d} title={`${d}${posted.has(d) ? ': posted' : ''}`} className={`aspect-square rounded ${posted.has(d) ? 'bg-brand' : 'bg-line/60'}`} />)}
-          </div>
-          <p className="mt-2 text-xs text-muted">Based on the latest 50 posts.</p>
+          <h3 className="mb-3 font-bold">Posting calendar</h3>
+          <PostingCalendar postedDays={postedDays} />
         </Card>
       </div>
       <Card className="p-4"><h3 className="font-bold">Earnings</h3><p className="text-sm text-muted">Payouts arrive in the next phase. Shown as — until then.</p></Card>

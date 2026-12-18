@@ -9,15 +9,15 @@ const FEATURES = [
   { icon: Users, title: 'Every creator in one place', text: 'Add handles one by one or import a list. Followers, posts, total and average views, best reel and last post, always current.' },
   { icon: BarChart3, title: 'Views that match Instagram', text: 'Views, likes and comments for each reel, with views per hour and 24 hour and 7 day growth. Missing numbers show a dash, never a fake zero.' },
   { icon: Clapperboard, title: 'Campaigns with real totals', text: 'Group creators and posts into campaigns with targets, dates and a progress bar. Totals always equal the sum of the posts you assigned.' },
-  { icon: Wallet, title: 'Payouts you can defend', text: 'Per format, fixed or CPM rates, bonus tiers and manual TDS. Approving a post freezes its views and amount, so numbers never move after you pay.' },
-  { icon: BellRing, title: 'Alerts that do not nag', text: 'New posts, viral spikes, warm-up posts, creators gone quiet and a token warning before anything breaks. Each alert appears once.' },
+  { icon: Wallet, title: 'Payouts you can defend', text: 'Per format, fixed or CPM rates, and bonus tiers. Approving a post freezes its views and amount, so numbers never move after you pay.' },
+  { icon: BellRing, title: 'Alerts that do not nag', text: 'New posts, viral spikes, creators gone quiet and a token warning before anything breaks. Each alert appears once.' },
   { icon: Share2, title: 'Share with the brand', text: 'Give a brand a login for just their campaigns, or an expiring link you can switch off any time. They see results, never payouts.' },
 ]
 
 const STEPS = [
   { n: '1', title: 'Add your creators', text: 'Paste Instagram handles or import a CSV. We check each one and tell you plainly if an account cannot be read.' },
   { n: '2', title: 'Group them into campaigns', text: 'Set the brand, dates, targets and pay rules. Posts that fit the dates are suggested, you confirm them.' },
-  { n: '3', title: 'Watch, approve, pay', text: 'Numbers refresh on their own. Approve posts, add TDS, export a clean CSV for your payout run.' },
+  { n: '3', title: 'Watch, approve, pay', text: 'Numbers refresh on their own. Approve posts, export a clean CSV for your payout run.' },
 ]
 
 const FAQ = [
@@ -25,7 +25,7 @@ const FAQ = [
   ['Which accounts can be tracked?', 'Public Creator or Business accounts. Private and personal accounts cannot be read, and we tell you which ones when it happens.'],
   ['What is not shown?', 'Reach, saves, shares, watch time and audience demographics. Instagram does not share these for other people\'s accounts. Views can include paid views, and combined Instagram and Facebook views for crossposted videos.'],
   ['How fresh is the data?', 'Creators refresh on a schedule that favours recent posters and active campaigns, about hourly by default. Instagram limits how many requests we can make, so the app queues them fairly and shows you its status.'],
-  ['What is a warm-up post?', 'A creator\'s first two posts in a campaign. They have to cross a view minimum (1,000 by default) before they can be approved for payment, so you only pay creators whose accounts are working.'],
+  ['Can I pay creators differently?', 'Yes. Pay by format, a fixed fee per video or CPM. Add bonus tiers, and set a special rate for one creator when needed.'],
   ['Is my payment data safe?', 'PAN and bank details are encrypted and only Admins can open them. Every workspace is isolated at the database level.'],
 ]
 
@@ -118,9 +118,9 @@ export default function Landing() {
             <p className="mt-3 text-muted">Rules you set per campaign, applied the same way every time.</p>
             <ul className="mt-6 space-y-4">
               {[
-                [ShieldCheck, 'Warm-up check', 'A creator\'s first two posts must reach 1,000 views before they can be approved. You decide the minimum.'],
+                [ShieldCheck, 'Approve before you pay', 'Check each post, approve it, and its views and amount are frozen so the numbers never move after you pay.'],
                 [Wallet, 'Rates that fit the deal', 'Reaction and Talking Head rates, a fixed fee per video, or CPM. Add bonus tiers, and a rate per creator when one is special.'],
-                [FileSpreadsheet, 'A payout sheet in one click', 'Views, earned, bonus, TDS and payable per creator, as a safe CSV your finance team can open anywhere.'],
+                [FileSpreadsheet, 'A payout sheet in one click', 'Views, earned, bonus and payable per creator, as a safe CSV your finance team can open anywhere.'],
               ].map(([Icon, t, d]) => {
                 const I = Icon as typeof Wallet
                 return (

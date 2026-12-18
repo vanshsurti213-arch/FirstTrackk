@@ -151,3 +151,8 @@
 - UI: /waitlist, Google button on Login and Signup, Access requests page for the platform admin. `npm run test:access`.
 - Test scripts now pre-approve their throwaway emails. These tables are platform-level, so they have no workspace_id by design.
 - User action: set up the Google provider (steps in docs/DEPLOY.md).
+
+## Product tidy-up (DONE)
+- Removed: warm-up posts (migration 0016 empties `warmup_status`; tests updated), TDS column and CSV field, the "views gained 24h/7d" tiles, and the workspace switcher (only the role badge remains).
+- Added: day-by-day posting calendar (date on each tile), a per-creator dashboard inside each campaign (click a handle on the Creators tab), "Retry unreadable" (migration 0017, `retry_unreadable`), and mobile fixes (compact header, menu backdrop, smaller paddings).
+- Test scripts now delete their throwaway access approvals.

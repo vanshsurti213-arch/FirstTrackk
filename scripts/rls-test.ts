@@ -180,6 +180,7 @@ try {
   // Delete workspaces first (cascades members/settings), then the users.
   await admin.from('workspaces').delete().in('created_by', created)
   for (const id of created) await admin.auth.admin.deleteUser(id)
+  await admin.from("access_requests").delete().like("email", `%-${stamp}@example.com`)
 }
 
 console.log(failures ? `\n${failures} check(s) failed` : '\nAll RLS checks passed')

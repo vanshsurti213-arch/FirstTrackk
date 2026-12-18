@@ -99,7 +99,7 @@ export default function Posts() {
       </div>
       {showKw && <KeywordPanel />}
 
-      <div className="sticky top-[57px] z-10 -mx-4 mb-3 flex flex-wrap gap-2 bg-cream/95 px-4 py-2 backdrop-blur sm:-mx-6 sm:px-6">
+      <div className="sticky top-[57px] z-10 -mx-3 mb-3 flex flex-wrap gap-2 bg-cream/95 px-3 py-2 backdrop-blur sm:-mx-6 sm:px-6">
         <select aria-label="Campaign" className={sel} value={filters.campaignId ?? ''} onChange={(e) => set({ campaignId: e.target.value || undefined })}>
           <option value="">All campaigns</option>{campaigns.data?.map(({ campaign: c }) => <option key={c.id} value={c.id}>{c.name}</option>)}
         </select>

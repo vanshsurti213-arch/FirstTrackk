@@ -61,7 +61,7 @@ try {
   const cViral = await mkCreator('viral'); const rViral = await mkReel(cViral, 'viral', 3, 20000)
   ok(await admin.from('reel_snapshots').insert([{ workspace_id: a.ws, reel_id: rViral, fetched_at: ago(1), view_count: 100 }, { workspace_id: a.ws, reel_id: rViral, fetched_at: ago(0), view_count: 20000 }]))
   // warm-up: the first two posts of this creator in the campaign. One passes 1,000, one is under after 48h.
-  const cWarm = await mkCreator('warm'); const rOk = await mkReel(cWarm, 'w_ok', 80, 1000, true); const rLow = await mkReel(cWarm, 'w_low', 70, 500, true)
+  const cWarm = await mkCreator('warm'); await mkReel(cWarm, 'w_ok', 80, 1000, true); await mkReel(cWarm, 'w_low', 70, 500, true)
   // no post: in an active campaign, last post 5 days ago
   const cIdle = await mkCreator('idle'); await mkReel(cIdle, 'idle', 120, 10)
   ok(await admin.from('campaign_creators').insert({ workspace_id: a.ws, campaign_id: camp, creator_id: cIdle }))
@@ -81,9 +81,9 @@ try {
   await check('viral spike: fires at or above the workspace threshold, once per post', async () => {
     const x = of(first, 'viral_spike'); assert.equal(x.length, 1); assert.equal(x[0].reel_id, rViral)
   })
-  await check('warm-up: passing 1,000 alerts; under 1,000 after 48 hours alerts; 1,000 exactly counts as passed', async () => {
-    assert.deepEqual(of(first, 'warmup_crossed').map((r) => r.reel_id), [rOk])
-    assert.deepEqual(of(first, 'warmup_low').map((r) => r.reel_id), [rLow])
+  await check('no warm-up alerts: first posts are tracked like any other post', async () => {
+    assert.equal(of(first, 'warmup_crossed').length, 0)
+    assert.equal(of(first, 'warmup_low').length, 0)
   })
   await check('no post: a creator in an active campaign silent for the configured days', async () => {
     assert.deepEqual(of(first, 'no_post').map((r) => r.creator_id), [cIdle])
@@ -150,6 +150,7 @@ try {
 } finally {
   await admin.from('workspaces').delete().in('created_by', users)
   for (const id of users) await admin.auth.admin.deleteUser(id)
+  await admin.from('access_requests').delete().like('email', `%-${stamp}@example.com`) // remove this run's throwaway approvals
   await admin.from('meta_rate_state').delete().eq('id', STATE)
 }
 console.log(failures ? `\n${failures} check(s) failed` : '\nAll alert checks passed')

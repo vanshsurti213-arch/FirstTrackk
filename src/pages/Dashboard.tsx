@@ -9,7 +9,7 @@ import { useCampaigns } from '@/hooks/useCampaigns'
 import { useCreatorStats, useOverview, usePostsSeries, useReels, useViewsSeries } from '@/hooks/useMetrics'
 import { useDateRange } from '@/hooks/useDateRange'
 import { useWorkspace } from '@/hooks/useWorkspace'
-import { formatIST, num, signed } from '@/lib/format'
+import { formatIST, num } from '@/lib/format'
 
 function Kpi({ label, value, sub, to }: { label: string; value: string; sub?: string; to?: string }) {
   const body = (
@@ -62,10 +62,8 @@ export default function Dashboard() {
         <Kpi label="Creators" value={num(o.creators)} to="/app/creators" />
         <Kpi label="Posts tracked" value={num(o.posts)} to="/app/posts" />
         <Kpi label="Total views" value={num(o.views)} sub="Last known, all tracked posts" />
-        <Kpi label="Views gained, 24h" value={signed(o.views_24h)} sub="Needs snapshots about 24h apart" />
-        <Kpi label="Views gained, 7d" value={signed(o.views_7d)} sub="Needs snapshots about 7 days apart" />
         <Kpi label="Active creators today" value={num(o.active_creators_today)} sub="Posted today (IST)" />
-        <Kpi label="Warm-up posts pending" value={num(o.trial_pending)} sub={o.needs_review > 0 ? `${o.needs_review} posts need review` : 'Under the view threshold'} to={o.needs_review > 0 ? '/app/posts?review=1' : undefined} />
+        <Kpi label="Posts needing a format" value={num(o.needs_review)} sub="Tag them as Reaction or Talking Head" to={o.needs_review > 0 ? '/app/posts?review=1' : undefined} />
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
@@ -99,7 +97,7 @@ export default function Dashboard() {
         </Card>
         <Card className="p-4">
           <div className="flex items-center justify-between"><h3 className="font-bold">Alerts</h3><Link to="/app/alerts" className="text-sm text-brand hover:underline">All alerts</Link></div>
-          {alerts.data?.length === 0 && <p className="mt-2 text-sm text-muted">No alerts yet. You will see new posts, viral spikes, warm-up posts, quiet creators and token warnings here.</p>}
+          {alerts.data?.length === 0 && <p className="mt-2 text-sm text-muted">No alerts yet. You will see new posts, viral spikes, quiet creators and token warnings here.</p>}
           <ul className="mt-1 divide-y divide-line/60 text-sm">{(alerts.data ?? []).map((a) => <AlertItem key={a.id} a={a} />)}</ul>
         </Card>
       </div>

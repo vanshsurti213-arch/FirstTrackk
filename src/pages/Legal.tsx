@@ -26,7 +26,7 @@ export function Privacy() {
       <ul>
         <li>Account data: your email, name and workspace details.</li>
         <li>Creator data you add: Instagram handles, and public profile and post data returned by Meta&rsquo;s official Instagram API (followers, captions, posting dates, views, likes, comments).</li>
-        <li>Payout data you enter: rates, amounts, TDS, and payment details such as PAN or bank details. Payment details are encrypted and visible only to workspace Admins.</li>
+        <li>Payout data you enter: rates, amounts, and payment details such as PAN or bank details. Payment details are encrypted and visible only to workspace Admins.</li>
       </ul>
       <h2>What we do not do</h2>
       <ul>

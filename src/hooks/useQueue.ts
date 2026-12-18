@@ -44,6 +44,20 @@ export function useRefreshWorkspace() {
   })
 }
 
+/** Re-check accounts marked Unreadable (for example a private account that went public). A success makes them readable again. */
+export function useRetryUnreadable() {
+  const { current } = useWorkspace()
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (): Promise<number> => {
+      const { data, error } = await supabase.rpc('retry_unreadable', { p_ws: current!.id })
+      if (error) throw error
+      return data as number
+    },
+    onSettled: () => { qc.invalidateQueries({ queryKey: ['queue-status'] }); qc.invalidateQueries({ queryKey: ['creators'] }) },
+  })
+}
+
 export function useRefreshCreator() {
   const qc = useQueryClient()
   return useMutation({
