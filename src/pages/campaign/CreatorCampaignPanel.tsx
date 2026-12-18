@@ -3,7 +3,7 @@ import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { PostingCalendar } from '@/components/PostingCalendar'
 import { ViewBadge } from '@/components/Badges'
-import { formatIST, istDay, num } from '@/lib/format'
+import { formatIST, num } from '@/lib/format'
 import type { CampaignReel } from '@/hooks/useCampaignData'
 
 /** One creator's dashboard inside a campaign: only the posts assigned to this campaign count. */
@@ -25,8 +25,8 @@ export function CreatorCampaignPanel({ handle, creatorId, posts, onClose }: { ha
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         {stats.map(([k, v]) => <div key={k} className="rounded-xl border border-line p-3"><p className="text-xs uppercase text-muted">{k}</p><p className="font-extrabold tabular-nums">{v}</p></div>)}
       </div>
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,420px)_1fr]">
-        <div><h4 className="mb-2 text-sm font-bold">Posting calendar</h4><PostingCalendar postedDays={posts.map((p) => (p.posted_at ? istDay(p.posted_at) : ''))} /></div>
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,440px)_1fr]">
+        <div><h4 className="mb-2 text-sm font-bold">Posting days</h4><PostingCalendar posts={posts} /></div>
         <div className="min-w-0 overflow-x-auto">
           <h4 className="mb-2 text-sm font-bold">Posts</h4>
           {sorted.length === 0 ? <p className="text-sm text-muted">No posts assigned to this campaign yet. Assign them on the Posts tab.</p> : (
