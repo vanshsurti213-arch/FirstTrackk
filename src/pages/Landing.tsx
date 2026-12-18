@@ -1,8 +1,9 @@
-import { Link } from 'react-router-dom'
+import { Link, Navigate } from 'react-router-dom'
 import { ArrowRight, BarChart3, BellRing, CheckCircle2, FileSpreadsheet, Share2, ShieldCheck, Users, Wallet, Clapperboard, Gauge } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Logo } from '@/components/Logo'
 import { ProductPreview } from '@/components/landing/ProductPreview'
+import { oauthErrorFromUrl } from '@/lib/authErrors'
 
 const FEATURES = [
   { icon: Users, title: 'Every creator in one place', text: 'Add handles one by one or import a list. Followers, posts, total and average views, best reel and last post, always current.' },
@@ -50,6 +51,8 @@ function Nav() {
 }
 
 export default function Landing() {
+  // Supabase sends failed sign-ins back to the site root. Show the explanation on the login page.
+  if (oauthErrorFromUrl()) return <Navigate to={{ pathname: '/login', search: window.location.search, hash: window.location.hash }} replace />
   return (
     <div>
       <Nav />
