@@ -4,9 +4,8 @@ import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Pill } from '@/components/ui/pill'
 import { ViewBadge } from '@/components/Badges'
-import { LineSeries, ChartBox } from '@/components/charts'
 import { PostingCalendar } from '@/components/PostingCalendar'
-import { useCreatorFollowers, useCreatorNotes, useCreatorStats, useReels } from '@/hooks/useMetrics'
+import { useCreatorNotes, useCreatorStats, useReels } from '@/hooks/useMetrics'
 import { useWorkspace } from '@/hooks/useWorkspace'
 import { canWrite } from '@/lib/roles'
 import { formatIST, num, rate, signed } from '@/lib/format'
@@ -30,7 +29,6 @@ function Notes({ id, initial }: { id: string; initial: string | null }) {
 export default function CreatorProfile() {
   const { id } = useParams()
   const stats = useCreatorStats()
-  const followers = useCreatorFollowers(id)
   const reels = useReels({ creatorId: id }, 0, 'posted_at', 50)
   const c = stats.data?.find((x) => x.creator_id === id)
 
@@ -38,7 +36,6 @@ export default function CreatorProfile() {
   if (!c) return <p>Creator not found. <Link className="text-brand" to="/app/creators">Back to creators</Link></p>
   const st = creatorStatus({ account_status: c.account_status, trial_pending: c.trial_pending, last_post_at: c.last_post_at })
 
-  const fl = (followers.data ?? []).filter((f) => f.followers !== null)
 
   return (
     <div className="space-y-4">
@@ -53,8 +50,7 @@ export default function CreatorProfile() {
           <Card key={k} className="p-3"><p className="text-xs uppercase text-muted">{k}</p><p className="font-extrabold tabular-nums">{v}</p></Card>
         ))}
       </div>
-      <div className="grid gap-4 md:grid-cols-2">
-        <ChartBox title="Followers over time" empty={fl.length < 2 ? 'Needs at least two refreshes.' : null}><LineSeries data={fl} xKey="fetched_at" yKey="followers" label="Followers" /></ChartBox>
+      <div>
         <Card className="p-4">
           <h3 className="mb-3 font-bold">Posting days</h3>
           <PostingCalendar posts={reels.data?.rows ?? []} />
