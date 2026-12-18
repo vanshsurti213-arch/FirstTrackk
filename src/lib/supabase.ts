@@ -1,6 +1,7 @@
 import { createClient } from '@supabase/supabase-js'
 
-const url = import.meta.env.VITE_SUPABASE_URL as string | undefined
+// Trim stray spaces, slashes and a trailing dot, which a copy-paste can add and which break the browser's security policy.
+const url = (import.meta.env.VITE_SUPABASE_URL as string | undefined)?.trim().replace(/[./\s]+$/, '')
 const anon = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined
 
 export const isSupabaseConfigured = Boolean(url && anon)
