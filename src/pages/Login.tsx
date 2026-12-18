@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { supabase } from '@/lib/supabase'
 import { Button } from '@/components/ui/button'
@@ -15,6 +15,14 @@ export default function Login() {
   const { session } = useAuth()
   const [error, setError] = useState<string | null>(oauthErrorFromUrl)
   const [busy, setBusy] = useState(false)
+
+  // Coming back from Google: if the browser could not turn the URL into a session, say why instead of sitting here silently.
+  useEffect(() => {
+    if (!window.location.hash.includes('access_token')) return
+    supabase.auth.initialize().then(({ error: initError }) => {
+      if (initError) setError(`Sign-in did not complete: ${initError.message}`)
+    })
+  }, [])
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault()
