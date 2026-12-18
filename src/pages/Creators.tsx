@@ -1,12 +1,12 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { RefreshCw, Upload, UserPlus } from 'lucide-react'
+import { RefreshCw, Trash2, Upload, UserPlus } from 'lucide-react'
 import { parseHandles, type ParsedHandles } from '../../shared/handles'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Pill } from '@/components/ui/pill'
-import { useAddCreators } from '@/hooks/useCreators'
+import { useAddCreators, useCreatorStages, useDeleteCreator, useSetCreatorStage, type CreatorStage } from '@/hooks/useCreators'
 import { useCreatorStats, type CreatorStat } from '@/hooks/useMetrics'
 import { creatorStatus } from '../../shared/metrics'
 import { ViewBadge } from '@/components/Badges'
@@ -23,6 +23,28 @@ function StatusPill({ c }: { c: CreatorStat }) {
   } as const
   const [tone, label] = map[st]
   return <Pill tone={tone}>{label}</Pill>
+}
+
+const STAGE_LABEL: Record<CreatorStage, string> = { active: 'Active', paused: 'Paused', dropped: 'Dropped' }
+
+/** Admin and Manager only: set a manual status, or remove the creator. */
+function ManageCell({ c, stage, onError }: { c: CreatorStat; stage: CreatorStage | undefined; onError: (m: string | null) => void }) {
+  const set = useSetCreatorStage()
+  const del = useDeleteCreator()
+  return (
+    <span className="inline-flex items-center gap-1">
+      <select aria-label={`Set status for @${c.ig_handle}`} className="h-8 rounded-lg border border-line bg-surface px-1 text-xs" value={stage ?? 'auto'} disabled={set.isPending}
+        onChange={(e) => { onError(null); set.mutate({ creatorId: c.creator_id, stage: e.target.value as CreatorStage | 'auto' }, { onError: (err) => onError((err as Error).message) }) }}>
+        <option value="auto">Auto</option>
+        {(Object.keys(STAGE_LABEL) as CreatorStage[]).map((s) => <option key={s} value={s}>{STAGE_LABEL[s]}</option>)}
+      </select>
+      <Button variant="ghost" size="sm" aria-label={`Remove @${c.ig_handle}`} disabled={del.isPending} title="Remove this creator"
+        onClick={() => {
+          if (!confirm(`Remove @${c.ig_handle}? Their posts and view history are deleted, so those posts also drop out of campaign totals. To keep their videos counting in a campaign, keep the creator and set the status to Paused or Dropped instead. This cannot be undone.`)) return
+          onError(null); del.mutate(c.creator_id, { onError: (err) => onError((err as Error).message) })
+        }}><Trash2 size={14} /></Button>
+    </span>
+  )
 }
 
 function AddPanel({ mode, onClose }: { mode: 'add' | 'import'; onClose: () => void }) {
@@ -136,6 +158,8 @@ export default function Creators() {
   const [panel, setPanel] = useState<'add' | 'import' | null>(null)
   const [q, setQ] = useState('')
   const writable = canWrite(current?.role)
+  const stages = useCreatorStages(writable)
+  const [manageErr, setManageErr] = useState<string | null>(null)
   const rows = (data ?? []).filter((c) => c.ig_handle.includes(q.trim().toLowerCase().replace(/^@/, '')))
 
   return (
@@ -150,6 +174,7 @@ export default function Creators() {
         )}
       </div>
       <QueueBar />
+      {manageErr && <p role="alert" className="mb-3 text-sm text-danger">{manageErr}</p>}
       {writable && <RetryUnreadable count={(data ?? []).filter((c) => c.account_status === 'unreadable').length} />}
       {panel && <AddPanel mode={panel} onClose={() => setPanel(null)} />}
 
@@ -175,12 +200,12 @@ export default function Creators() {
             <Input className="max-w-xs" placeholder="Search creators" value={q} onChange={(e) => setQ(e.target.value)} />
           </div>
           <Card className="overflow-x-auto">
-            <table className="w-full min-w-[960px] text-sm">
+            <table className="w-full min-w-[1100px] text-sm">
               <thead className="border-b border-line text-left text-xs uppercase tracking-wide text-muted">
                 <tr>
                   <th className="p-3">Creator</th><th className="p-3 text-right">Followers</th><th className="p-3 text-right">Media</th>
                   <th className="p-3 text-right">Posts</th><th className="p-3 text-right">Total views</th><th className="p-3 text-right">Avg views</th>
-                  <th className="p-3 text-right">Best reel</th><th className="p-3">Last post (IST)</th><th className="p-3">Status</th>
+                  <th className="p-3 text-right">Best reel</th><th className="p-3">Last post (IST)</th><th className="p-3">Status</th>{writable && <th className="p-3">Set status / remove</th>}
                   <th className="p-3">Last updated (IST)</th><th className="p-3" />
                 </tr>
               </thead>
@@ -197,10 +222,12 @@ export default function Creators() {
                     <td className="p-3 whitespace-nowrap">{formatIST(c.last_post_at)}</td>
                     <td className="p-3">
                       <StatusPill c={c} />
+                      {writable && stages.data?.get(c.creator_id) && <span className="ml-1"><Pill tone={stages.data.get(c.creator_id) === 'active' ? 'brand' : 'warn'}>{STAGE_LABEL[stages.data.get(c.creator_id)!]}</Pill></span>}
                       {c.account_status !== 'unreadable' && c.last_fetch_status && c.last_fetch_status !== 'ok' && (
                         <span className="ml-2 text-xs text-muted" title="The last refresh did not succeed. The account is not marked Unreadable for this.">retrying ({c.last_fetch_status.replace('_', ' ')})</span>
                       )}
                     </td>
+                    {writable && <td className="p-3"><ManageCell c={c} stage={stages.data?.get(c.creator_id)} onError={setManageErr} /></td>}
                     <td className="p-3 text-muted">{formatIST(c.last_fetched_at)}</td>
                     <td className="p-3 text-right">{writable && <RowRefresh id={c.creator_id} retry={c.account_status === 'unreadable'} />}</td>
                   </tr>

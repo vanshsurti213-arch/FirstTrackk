@@ -140,6 +140,10 @@ try {
     const rows = ok(await a.client.rpc('payment_contacts', { p_ws: a.ws })) as Record<string, unknown>[]
     assert.equal(rows.length, 1); assert.deepEqual(Object.keys(rows[0]).sort(), ['creator_id', 'gst', 'upi_id'])
   })
+  await check('a creator with payouts cannot be removed by hand', async () => {
+    const del = await m.client.from('creators').delete().eq('id', cr).select()
+    assert.match(del.error?.message ?? '', /payouts/)
+  })
 } finally {
   await admin.from('workspaces').delete().in('created_by', users)
   for (const id of users) await admin.auth.admin.deleteUser(id)

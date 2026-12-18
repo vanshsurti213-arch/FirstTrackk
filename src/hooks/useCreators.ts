@@ -55,3 +55,47 @@ export function useAddCreators() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ['creators'] }),
   })
 }
+
+export type CreatorStage = 'active' | 'paused' | 'dropped'
+
+/** Manual status. Only Admins and Managers can read it (database rule), so it is not even requested for anyone else. */
+export function useCreatorStages(enabled: boolean) {
+  const { current } = useWorkspace()
+  return useQuery({
+    queryKey: ['creator-stages', current?.id],
+    enabled: enabled && Boolean(current),
+    queryFn: async () => {
+      const { data, error } = await supabase.from('creator_stage').select('creator_id, stage').eq('workspace_id', current!.id)
+      if (error) throw error
+      return new Map((data ?? []).map((r) => [r.creator_id as string, r.stage as CreatorStage]))
+    },
+  })
+}
+
+export function useSetCreatorStage() {
+  const { current } = useWorkspace()
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ creatorId, stage }: { creatorId: string; stage: CreatorStage | 'auto' }) => {
+      if (stage === 'auto') {
+        const { error } = await supabase.from('creator_stage').delete().eq('creator_id', creatorId)
+        if (error) throw error
+      } else {
+        const { error } = await supabase.from('creator_stage').upsert({ creator_id: creatorId, workspace_id: current!.id, stage, updated_at: new Date().toISOString() }, { onConflict: 'creator_id' })
+        if (error) throw error
+      }
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['creator-stages'] }),
+  })
+}
+
+export function useDeleteCreator() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (creatorId: string) => {
+      const { error } = await supabase.from('creators').delete().eq('id', creatorId)
+      if (error) throw error
+    },
+    onSuccess: () => { for (const k of ['creator-stats', 'creators', 'creator-stages', 'campaign-data', 'queue-status']) qc.invalidateQueries({ queryKey: [k] }) },
+  })
+}

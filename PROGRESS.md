@@ -156,3 +156,5 @@
 - Removed: warm-up posts (migration 0016 empties `warmup_status`; tests updated), TDS column and CSV field, the "views gained 24h/7d" tiles, and the workspace switcher (only the role badge remains).
 - Added: day-by-day posting calendar (date on each tile), a per-creator dashboard inside each campaign (click a handle on the Creators tab), "Retry unreadable" (migration 0017, `retry_unreadable`), and mobile fixes (compact header, menu backdrop, smaller paddings).
 - Test scripts now delete their throwaway access approvals.
+- Creator status (Active/Paused/Dropped, Admin and Manager only, table `creator_stage`, migration 0018), remove-creator button (blocked while the creator has payouts), "Views gained, 24h" tile back (7d stays removed).
+- Campaign totals keep counting assigned posts after a creator goes inactive or leaves the campaign; new "Creators by status" card on the campaign overview.

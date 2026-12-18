@@ -50,7 +50,12 @@ export function useCampaignData(campaignId: string | undefined) {
       ])
       if (reels.error) throw reels.error
       if (asg.error) throw asg.error
-      return { creators, reels: (reels.data ?? []) as unknown as CampaignReel[], assignments: (asg.data ?? []) as Assignment[] }
+      // Posts stay in the campaign after their creator leaves it, so load every assigned post too, not only the current creators' posts.
+      const have = new Set((reels.data ?? []).map((r) => r.id as string))
+      const missing = (asg.data ?? []).filter((a) => a.state === 'assigned' && !have.has(a.reel_id as string)).map((a) => a.reel_id as string)
+      const extra = missing.length ? await supabase.from('reels').select(REEL_COLS).in('id', missing.slice(0, 1000)) : { data: [], error: null }
+      if (extra.error) throw extra.error
+      return { creators, reels: [...(reels.data ?? []), ...(extra.data ?? [])] as unknown as CampaignReel[], assignments: (asg.data ?? []) as Assignment[] }
     },
   })
 }

@@ -6,6 +6,8 @@ import { Card } from '@/components/ui/card'
 import { Progress } from '@/components/ui/progress'
 import { CampaignStatusPill } from '@/components/CampaignStatusPill'
 import { useCampaignData } from '@/hooks/useCampaignData'
+import { useCreatorStats } from '@/hooks/useMetrics'
+import { creatorStatus } from '../../shared/metrics'
 import { useCampaignWithRules, useDeleteCampaign } from '@/hooks/useCampaigns'
 import { useWorkspace } from '@/hooks/useWorkspace'
 import { canWrite } from '@/lib/roles'
@@ -34,6 +36,38 @@ function Stat({ label, value, sub }: { label: string; value: string; sub?: strin
   )
 }
 
+type Group = 'active' | 'inactive' | 'unreadable' | 'left'
+const GROUP_LABEL: Record<Group, string> = { active: 'Active', inactive: 'Inactive (not posting lately)', unreadable: 'Unreadable (last known views kept)', left: 'Left the campaign' }
+
+/** Views and video counts by creator status. Inactive creators and creators who left still count: their videos stay live and keep earning views. */
+function CreatorStatusCard({ campaignCreatorIds, assigned, status }: { campaignCreatorIds: Set<string>; assigned: { creator_id: string; latest_views: number | null }[]; status: Map<string, string> }) {
+  const groupOf = (id: string): Group => {
+    if (!campaignCreatorIds.has(id)) return 'left'
+    const s = status.get(id)
+    return s === 'unreadable' ? 'unreadable' : s === 'inactive' ? 'inactive' : 'active'
+  }
+  const rows = (Object.keys(GROUP_LABEL) as Group[]).map((g) => {
+    const posts = assigned.filter((p) => groupOf(p.creator_id) === g)
+    const creators = new Set([...[...campaignCreatorIds].filter((id) => groupOf(id) === g), ...posts.map((p) => p.creator_id)])
+    return { g, creators: creators.size, videos: posts.length, views: sumViews(posts) }
+  }).filter((r) => r.creators > 0)
+  if (rows.length === 0) return null
+  return (
+    <Card className="overflow-x-auto p-4">
+      <h3 className="font-bold">Creators by status</h3>
+      <p className="text-xs text-muted">Views from every assigned post count, whatever the creator's status. A creator going quiet or leaving does not remove their videos, so their views and video count stay in the campaign totals.</p>
+      <table className="mt-2 w-full min-w-[420px] text-sm">
+        <thead className="text-left text-xs uppercase text-muted"><tr><th className="py-2 pr-3">Status</th><th className="py-2 pr-3 text-right">Creators</th><th className="py-2 pr-3 text-right">Videos</th><th className="py-2 text-right">Views</th></tr></thead>
+        <tbody>
+          {rows.map((e) => (
+            <tr key={e.g} className="border-t border-line/60"><td className="py-2 pr-3 font-semibold">{GROUP_LABEL[e.g]}</td><td className="py-2 pr-3 text-right tabular-nums">{e.creators}</td><td className="py-2 pr-3 text-right tabular-nums">{e.videos}</td><td className="py-2 text-right tabular-nums">{num(e.views)}</td></tr>
+          ))}
+        </tbody>
+      </table>
+    </Card>
+  )
+}
+
 export default function CampaignDetail() {
   const { id } = useParams()
   const nav = useNavigate()
@@ -42,6 +76,7 @@ export default function CampaignDetail() {
   const meta = useCampaignWithRules(id)
   const data = useCampaignData(id)
   const del = useDeleteCampaign()
+  const stats = useCreatorStats()
   const [tab, setTab] = useState<Tab>('overview')
 
   const derived = useMemo(() => {
@@ -61,7 +96,7 @@ export default function CampaignDetail() {
   if (meta.error || !meta.data || !data.data || !derived) return <p role="alert" className="text-danger">Could not load this campaign. It may have been deleted, or you may not have access.</p>
 
   const { campaign: c, rules: r } = meta.data
-  const handleOf = new Map(data.data.creators.map((x) => [x.creator_id, x.creators?.ig_handle ?? '—']))
+  const handleOf = new Map([...data.data.reels.map((p) => [p.creator_id, p.creators?.ig_handle ?? '—'] as const), ...data.data.creators.map((x) => [x.creator_id, x.creators?.ig_handle ?? '—'] as const)])
 
   function exportCsv() {
     const fmt = new Map(data.data!.creators.map((x) => [x.creator_id, x]))
@@ -108,6 +143,8 @@ export default function CampaignDetail() {
             <Stat label="Creators" value={num(data.data.creators.length)} />
             <Stat label="Pay model" value={r.model === 'per_format' ? 'By format' : r.model === 'fixed' ? 'Fixed' : 'CPM'} />
           </div>
+          <CreatorStatusCard campaignCreatorIds={new Set(data.data.creators.map((x) => x.creator_id))} assigned={derived.assigned}
+            status={new Map((stats.data ?? []).map((s) => [s.creator_id, creatorStatus({ account_status: s.account_status, trial_pending: false, last_post_at: s.last_post_at })]))} />
           <Card className="grid gap-4 p-4 sm:grid-cols-2">
             <Progress label="Views" value={derived.views} target={c.target_views} />
             <Progress label="Posts" value={derived.assigned.length} target={c.target_posts} />

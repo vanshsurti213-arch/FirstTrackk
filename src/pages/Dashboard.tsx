@@ -9,7 +9,7 @@ import { useCampaigns } from '@/hooks/useCampaigns'
 import { useCreatorStats, useOverview, usePostsSeries, useReels, useViewsSeries } from '@/hooks/useMetrics'
 import { useDateRange } from '@/hooks/useDateRange'
 import { useWorkspace } from '@/hooks/useWorkspace'
-import { formatIST, num } from '@/lib/format'
+import { formatIST, num, signed } from '@/lib/format'
 
 function Kpi({ label, value, sub, to }: { label: string; value: string; sub?: string; to?: string }) {
   const body = (
@@ -62,6 +62,7 @@ export default function Dashboard() {
         <Kpi label="Creators" value={num(o.creators)} to="/app/creators" />
         <Kpi label="Posts tracked" value={num(o.posts)} to="/app/posts" />
         <Kpi label="Total views" value={num(o.views)} sub="Last known, all tracked posts" />
+        <Kpi label="Views gained, 24h" value={signed(o.views_24h)} sub="Needs snapshots about 24h apart" />
         <Kpi label="Active creators today" value={num(o.active_creators_today)} sub="Posted today (IST)" />
         <Kpi label="Posts needing a format" value={num(o.needs_review)} sub="Tag them as Reaction or Talking Head" to={o.needs_review > 0 ? '/app/posts?review=1' : undefined} />
       </div>

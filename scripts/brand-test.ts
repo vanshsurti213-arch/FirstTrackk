@@ -185,6 +185,20 @@ try {
     assert.ok((await rpc(a.client, 'user_id_by_email', { p_email: 'a@b.c' })).error)
     assert.ok((await rpc(a.client, '_campaign_report', { p_campaign: camp2 })).error)
   })
+  await check('creator status: Admins and Managers can set and read it; Viewers and Brand Viewers cannot see or change it', async () => {
+    const cid = ok(await admin.from('creators').insert({ workspace_id: a.ws, ig_handle: `stage_${stamp}` }).select('id').single()).id as string
+    const set = (c: SupabaseClient) => c.from('creator_stage').upsert({ creator_id: cid, workspace_id: a.ws, stage: 'paused' }, { onConflict: 'creator_id' }).select()
+    assert.equal(ok(await set(m.client)).length, 1)
+    assert.equal(ok(await m.client.from('creator_stage').select('stage').eq('creator_id', cid)).length, 1)
+    for (const who of [a, v, bv, o]) {
+      assert.equal((await who.client.from('creator_stage').select('stage').eq('creator_id', cid)).data?.length ?? 0, 0)
+      const w = await set(who.client); assert.ok(w.error || (w.data ?? []).length === 0)
+    }
+    assert.equal(ok(await m.client.from('creator_stage').delete().eq('creator_id', cid).select()).length, 1)
+    // a manager can remove a creator that has no payouts; a viewer cannot
+    assert.equal((await v.client.from('creators').delete().eq('id', cid).select()).data?.length ?? 0, 0)
+    assert.equal(ok(await m.client.from('creators').delete().eq('id', cid).select()).length, 1)
+  })
 } finally {
   await admin.from('workspaces').delete().in('created_by', users)
   for (const id of users) await admin.auth.admin.deleteUser(id)
