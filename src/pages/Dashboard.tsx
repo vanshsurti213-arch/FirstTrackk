@@ -50,7 +50,10 @@ export default function Dashboard() {
     )
   }
 
-  const hasViewData = (views.data ?? []).some((d) => d.views !== null)
+  // Start the views chart on the first day we have numbers: Instagram gives no history, so earlier days can only be blank.
+  const firstTracked = (views.data ?? []).findIndex((d) => d.views !== null)
+  const viewSeries = firstTracked < 0 ? [] : (views.data ?? []).slice(firstTracked)
+  const hasViewData = viewSeries.length > 0
   const top = [...(stats.data ?? [])].filter((s) => s.total_views !== null).sort((a, b) => (b.total_views ?? 0) - (a.total_views ?? 0)).slice(0, 6).map((s) => ({ name: `@${s.ig_handle}`, views: s.total_views }))
   const comparison = (campaigns.data ?? []).filter((c) => c.stats?.views !== null && c.stats?.views !== undefined).map((c) => ({ name: c.campaign.name.slice(0, 18), views: c.stats!.views }))
 
@@ -68,9 +71,9 @@ export default function Dashboard() {
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <ChartBox title="Views over time" note={`Total tracked views at the end of each day, last ${days} days. Gaps are days before tracking began.`}
+        <ChartBox title="Views over time" note={`Total tracked views at the end of each day, up to the last ${days} days. Starts the day tracking began.`}
           empty={views.isLoading ? 'Loading…' : !hasViewData ? 'No snapshots in this range yet. Data appears after the first fetch.' : null}>
-          <LineSeries data={views.data ?? []} xKey="day" yKey="views" label="Views" />
+          <LineSeries data={viewSeries} xKey="day" yKey="views" label="Views" />
         </ChartBox>
         <ChartBox title="Posts per day" note="By posting date (IST)" empty={posts.isLoading ? 'Loading…' : (posts.data ?? []).every((d) => d.posts === 0) ? 'No posts in this range.' : null}>
           <BarSeries data={posts.data ?? []} xKey="day" yKey="posts" label="Posts" />
