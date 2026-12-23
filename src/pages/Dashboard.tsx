@@ -77,8 +77,7 @@ export default function Dashboard() {
   const sm = summary.data
   const all = series.data ?? []
   // Daily gain needs a day before it to compare with, so the first tracked day is the baseline and Daily starts the day after.
-  const firstGain = all.findIndex((d) => d.daily !== null)
-  const chart = mode === 'daily' ? (firstGain < 0 ? [] : all.slice(firstGain)) : all
+  const chart = all.filter((d) => (mode === 'daily' ? d.daily : d.total) !== null)
   const baseline = all.length > 0 ? all[0].day : null
   const hasChart = chart.length > 0
   const updated = (stats.data ?? []).map((c) => c.last_fetched_at).filter(Boolean).sort().pop() ?? null
@@ -119,7 +118,7 @@ export default function Dashboard() {
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h3 className="text-lg font-bold">Daily Views Aggregate</h3>
-            <p className="text-xs text-muted">{mode === 'daily' ? 'Views gained per day' : 'Total tracked views at the end of each day'} · {mode === 'daily' && baseline ? `${shortDay(baseline)} is the baseline day (tracking began, nothing earlier to compare). Switch to Total to see it.` : 'from the first day tracking began for these posts'}{nFilters > 0 ? ' · filtered' : ''}</p>
+            <p className="text-xs text-muted">{mode === 'daily' ? 'Views gained per day' : 'Total tracked views at the end of each day'} · {mode === 'daily' && baseline ? `${shortDay(baseline)} has no daily figure (tracking began, nothing earlier to compare). Days without data are not shown.` : 'from the first day tracking began for these posts'}{nFilters > 0 ? ' · filtered' : ''}</p>
           </div>
           <Segmented<'daily' | 'total'> label="Chart mode" value={mode} onChange={(v) => setMode(v ?? 'daily')} options={[{ value: 'daily', label: 'Daily' }, { value: 'total', label: 'Total' }]} />
         </div>
