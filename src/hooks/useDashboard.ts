@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase'
+import { istDay, istDaysAgo } from '@/lib/format'
 import { useWorkspace } from './useWorkspace'
 
 export interface DashFilters {
@@ -39,22 +40,20 @@ export function useDashSummary(f: DashFilters) {
 
 export type DayPoint = { day: string; total: number | null; daily: number | null }
 
-/** Total tracked views at the end of each IST day, plus the day-over-day gain. A day with no snapshot yet is null, never 0. */
-export function useDashSeries(f: DashFilters, from: string, to: string) {
+/** Total tracked views at the end of each IST day, plus the real day-over-day gain (posts already tracked the day before).
+ * The chart starts on the first day we hold a snapshot for the filtered posts, so it adapts per campaign or creator. */
+export function useDashSeries(f: DashFilters) {
   const { current } = useWorkspace()
+  const to = istDay()
+  const from = istDaysAgo(729)
   return useQuery({
-    queryKey: ['dash-series', current?.id, f, from, to],
+    queryKey: ['dash-series', current?.id, f, to],
     enabled: Boolean(current),
     placeholderData: (prev) => prev,
     queryFn: async (): Promise<DayPoint[]> => {
       const { data, error } = await supabase.rpc('views_over_time_filtered', { ...args(current!.id, f), p_from: from, p_to: to })
       if (error) throw error
-      const rows = (data as { day: string; views: number | null }[]).map((r) => ({ day: r.day, total: n(r.views) }))
-      const first = rows.findIndex((r) => r.total !== null)
-      return (first < 0 ? [] : rows.slice(first)).map((r, i, a) => ({
-        ...r,
-        daily: i > 0 && r.total !== null && a[i - 1].total !== null ? r.total - (a[i - 1].total as number) : null,
-      }))
+      return (data as { day: string; views: number | null; gained: number | null }[]).map((r) => ({ day: r.day, total: n(r.views), daily: n(r.gained) }))
     },
   })
 }

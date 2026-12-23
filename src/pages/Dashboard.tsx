@@ -1,16 +1,16 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowDown, ArrowUp, ListFilter } from 'lucide-react'
+import { ArrowDown, ArrowUp } from 'lucide-react'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { AreaSeries, BarSeries, ChartBox } from '@/components/charts'
 import { ViewBadge } from '@/components/Badges'
-import { FilterDrawer } from '@/components/FilterDrawer'
 import { PostDrawer } from '@/components/PostDrawer'
 import { Segmented } from '@/components/Segmented'
 import { activeFilterCount, NO_FILTERS, useDashSeries, useDashSummary, type DashFilters } from '@/hooks/useDashboard'
 import { useCreatorStats, useOverview, usePostsSeries, useReels, type ReelMetric } from '@/hooks/useMetrics'
 import { useDateRange } from '@/hooks/useDateRange'
+import { FilterBar } from '@/components/FilterBar'
 import { useWorkspace } from '@/hooks/useWorkspace'
 import { formatIST, num, rate, signed } from '@/lib/format'
 
@@ -45,15 +45,14 @@ function ago(iso: string | null): string {
 
 export default function Dashboard() {
   const { current } = useWorkspace()
-  const { from, to, days } = useDateRange()
+  const { from, to } = useDateRange()
   const [filters, setFilters] = useState<DashFilters>(NO_FILTERS)
-  const [filterOpen, setFilterOpen] = useState(false)
   const [mode, setMode] = useState<'daily' | 'total'>('daily')
   const [sort, setSort] = useState<Sort>('latest_views')
   const [open, setOpen] = useState<ReelMetric | null>(null)
   const overview = useOverview()
   const summary = useDashSummary(filters)
-  const series = useDashSeries(filters, from, to)
+  const series = useDashSeries(filters)
   const posts = usePostsSeries(from, to)
   const stats = useCreatorStats()
   const topPosts = useReels({ campaignId: filters.campaignId ?? undefined, creatorId: filters.creatorId ?? undefined, format: filters.format ?? 'any', status: 'active' }, 0, sort, 10)
@@ -87,12 +86,9 @@ export default function Dashboard() {
         <h1 className="text-2xl font-bold">Dashboard</h1>
         <div className="flex items-center gap-2">
           <span className="rounded-xl border border-line bg-surface px-3 py-2 text-xs text-muted" title="When the newest creator data arrived">Updated {ago(updated)}</span>
-          <Button variant="outline" onClick={() => setFilterOpen(true)}>
-            <ListFilter size={16} /> Filter{nFilters > 0 && <span className="rounded-full bg-brand px-1.5 text-xs text-white">{nFilters}</span>}
-          </Button>
         </div>
       </div>
-      {filterOpen && <FilterDrawer open onClose={() => setFilterOpen(false)} value={filters} onApply={setFilters} />}
+      <FilterBar value={filters} onChange={setFilters} />
       <PostDrawer post={open} onClose={() => setOpen(null)} />
 
       <Card className="p-5">
@@ -119,7 +115,7 @@ export default function Dashboard() {
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h3 className="text-lg font-bold">Daily Views Aggregate</h3>
-            <p className="text-xs text-muted">{mode === 'daily' ? 'Views gained per day' : 'Total tracked views at the end of each day'} · last {days} days, from the first tracked day{nFilters > 0 ? ' · filtered' : ''}</p>
+            <p className="text-xs text-muted">{mode === 'daily' ? 'Views gained per day' : 'Total tracked views at the end of each day'} · from the first day tracking began for these posts{nFilters > 0 ? ' · filtered' : ''}</p>
           </div>
           <Segmented<'daily' | 'total'> label="Chart mode" value={mode} onChange={(v) => setMode(v ?? 'daily')} options={[{ value: 'daily', label: 'Daily' }, { value: 'total', label: 'Total' }]} />
         </div>
@@ -128,7 +124,6 @@ export default function Dashboard() {
             : !hasChart ? <p className="flex h-full items-center justify-center px-6 text-center text-sm text-muted">{chart.length > 0 && mode === 'daily' ? 'Daily gains need two days of snapshots. Check back tomorrow, or switch to Total.' : 'No snapshots for this filter yet. Data appears after the first fetch.'}</p>
             : <AreaSeries data={chart} xKey="day" yKey={mode} label={mode === 'daily' ? 'Gained' : 'Views'} />}
         </div>
-        {mode === 'daily' && <p className="mt-2 text-xs text-muted">A day's gain also includes posts we only started tracking that day.</p>}
       </Card>
 
       <Card className="overflow-x-auto">
