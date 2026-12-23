@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase'
+import { optimisticReelPatch, undoReelPatch } from '@/lib/optimisticReels'
 import { useWorkspace } from './useWorkspace'
 
 export type ReelFormat = 'reaction' | 'talking_head'
@@ -98,13 +99,16 @@ export function useExcludeReel(campaignId: string) {
 }
 
 export function useTagReel() {
+  const qc = useQueryClient()
   const done = useInvalidate()
   return useMutation({
     mutationFn: async ({ reelId, patch }: { reelId: string; patch: { format?: ReelFormat | null; is_trial?: boolean | null } }) => {
       const { error } = await supabase.from('reels').update(patch).eq('id', reelId)
       if (error) throw error
     },
-    onSuccess: done,
+    onMutate: ({ reelId, patch }) => optimisticReelPatch(qc, [reelId], patch),
+    onError: (_e, _v, snap) => undoReelPatch(qc, snap),
+    onSettled: done,
   })
 }
 

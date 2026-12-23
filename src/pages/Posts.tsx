@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
+import { Segmented } from '@/components/Segmented'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -155,7 +156,7 @@ export default function Posts() {
 
       {rows.length > 0 && (
         <Card className="overflow-x-auto">
-          <table className="w-full min-w-[1100px] text-sm">
+          <table className="w-full min-w-[1180px] text-sm">
             <thead className="border-b border-line text-left text-xs uppercase tracking-wide text-muted">
               <tr>
                 {writable && <th className="p-3"><input aria-label="Select all on page" type="checkbox" checked={picked.size === rows.length} onChange={(e) => setPicked(e.target.checked ? new Set(rows.map((r) => r.id)) : new Set())} /></th>}
@@ -183,19 +184,15 @@ export default function Posts() {
                     <td className="p-3">
                       {writable ? (
                         <div className="flex items-center gap-1">
-                          <select aria-label="Format" className={sel} value={r.format ?? ''} onChange={(e) => tag.mutate({ ids: [r.id], patch: { format: (e.target.value || null) as ReelFormat | null } })}>
-                            <option value="">Not set</option><option value="reaction">Reaction</option><option value="talking_head">Talking Head</option>
-                          </select>
+                          <Segmented label="Format" value={r.format} options={[{ value: 'reaction', label: 'Reaction' }, { value: 'talking_head', label: 'Talking Head' }]} onChange={(v) => tag.mutate({ ids: [r.id], patch: { format: v } })} />
                           {sg && <button className="text-xs font-semibold text-brand hover:underline" title="Suggested from the caption" onClick={() => tag.mutate({ ids: [r.id], patch: { format: sg } })}>Suggest: {FMT[sg]}</button>}
                         </div>
                       ) : (r.format ? FMT[r.format] : '—')}
                     </td>
                     <td className="p-3">
                       {writable ? (
-                        <select aria-label="On grid or trial" className={sel} value={r.is_trial === null ? '' : r.is_trial ? 'trial' : 'grid'}
-                          onChange={(e) => tag.mutate({ ids: [r.id], patch: { is_trial: e.target.value === '' ? null : e.target.value === 'trial' } })}>
-                          <option value="">Not set</option><option value="grid">On grid</option><option value="trial">Trial (not on grid)</option>
-                        </select>
+                        <Segmented label="On grid or trial" value={r.is_trial === null ? null : r.is_trial ? 'trial' : 'grid'} options={[{ value: 'grid', label: 'On grid' }, { value: 'trial', label: 'Trial', title: 'Trial reel, not on the profile grid' }]}
+                          onChange={(v) => tag.mutate({ ids: [r.id], patch: { is_trial: v === null ? null : v === 'trial' } })} />
                       ) : (r.is_trial === null ? '—' : r.is_trial ? 'Trial (not on grid)' : 'On grid')}
                     </td>
                     <td className="p-3"><Pill tone={tone}>{label}</Pill></td>

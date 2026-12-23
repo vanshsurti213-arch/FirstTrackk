@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react'
+import { Segmented } from '@/components/Segmented'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Pill } from '@/components/ui/pill'
-import { useAssignReels, useExcludeReel, useTagReel, type Assignment, type CampaignReel, type ReelFormat } from '@/hooks/useCampaignData'
+import { useAssignReels, useExcludeReel, useTagReel, type Assignment, type CampaignReel } from '@/hooks/useCampaignData'
 import { useWorkspace } from '@/hooks/useWorkspace'
 import { canWrite } from '@/lib/roles'
 import { formatIST, num } from '@/lib/format'
@@ -26,15 +27,11 @@ export function CampaignPosts({ campaignId, reels, assignments, suggestions }: {
   const run = (p: Promise<unknown>) => { setErr(null); p.catch((e) => setErr((e as Error).message)) }
 
   const Tags = ({ r }: { r: CampaignReel }) => (
-    <div className="flex gap-1">
-      <select disabled={!writable} aria-label="Format" className="h-8 rounded-lg border border-line bg-surface px-1 text-xs" value={r.format ?? ''}
-        onChange={(e) => run(tag.mutateAsync({ reelId: r.id, patch: { format: (e.target.value || null) as ReelFormat | null } }))}>
-        <option value="">Format?</option><option value="reaction">Reaction</option><option value="talking_head">Talking Head</option>
-      </select>
-      <select disabled={!writable} aria-label="On grid or trial" className="h-8 rounded-lg border border-line bg-surface px-1 text-xs" value={r.is_trial === null ? '' : r.is_trial ? 'trial' : 'grid'}
-        onChange={(e) => run(tag.mutateAsync({ reelId: r.id, patch: { is_trial: e.target.value === '' ? null : e.target.value === 'trial' } }))}>
-        <option value="">Grid / trial?</option><option value="grid">On grid</option><option value="trial">Trial (not on grid)</option>
-      </select>
+    <div className="flex flex-wrap gap-1.5">
+      <Segmented label="Format" disabled={!writable} value={r.format} options={[{ value: 'reaction', label: 'Reaction' }, { value: 'talking_head', label: 'Talking Head' }]}
+        onChange={(v) => run(tag.mutateAsync({ reelId: r.id, patch: { format: v } }))} />
+      <Segmented label="On grid or trial" disabled={!writable} value={r.is_trial === null ? null : r.is_trial ? 'trial' : 'grid'} options={[{ value: 'grid', label: 'On grid' }, { value: 'trial', label: 'Trial', title: 'Trial reel, not on the profile grid' }]}
+        onChange={(v) => run(tag.mutateAsync({ reelId: r.id, patch: { is_trial: v === null ? null : v === 'trial' } }))} />
     </div>
   )
 

@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase'
 import type { ReelFormat } from './useCampaignData'
+import { optimisticReelPatch, undoReelPatch } from '@/lib/optimisticReels'
 import { useWorkspace } from './useWorkspace'
 
 export interface Overview {
@@ -160,6 +161,7 @@ function useAfterReelEdit() {
 
 /** Tags one or many posts. Format and trial/grid are always the user's decision. */
 export function useTagReels() {
+  const qc = useQueryClient()
   const done = useAfterReelEdit()
   return useMutation({
     mutationFn: async ({ ids, patch }: { ids: string[]; patch: { format?: ReelFormat | null; is_trial?: boolean | null } }) => {
@@ -168,7 +170,9 @@ export function useTagReels() {
         if (error) throw error
       }
     },
-    onSuccess: done,
+    onMutate: ({ ids, patch }) => optimisticReelPatch(qc, ids, patch),
+    onError: (_e, _v, snap) => undoReelPatch(qc, snap),
+    onSettled: done,
   })
 }
 
