@@ -14,7 +14,7 @@ import { useWorkspace } from '@/hooks/useWorkspace'
 import { canWrite } from '@/lib/roles'
 import { formatIST, num } from '@/lib/format'
 import { downloadText } from '@/lib/download'
-import { leaderboard, sumViews, suggestReels } from '../../shared/campaign'
+import { sumViews, suggestReels } from '../../shared/campaign'
 import { toCsv } from '../../shared/csv'
 import { formatPaise } from '../../shared/money'
 import { formatDate } from './campaign/dates'
@@ -23,9 +23,9 @@ import { CampaignSharing } from './campaign/CampaignSharing'
 import { CampaignPayouts } from './campaign/CampaignPayouts'
 import { CampaignPosts } from './campaign/CampaignPosts'
 
-const TABS = ['overview', 'creators', 'posts', 'leaderboard', 'payouts', 'sharing'] as const
+const TABS = ['overview', 'creators', 'posts', 'payouts', 'sharing'] as const
 type Tab = (typeof TABS)[number]
-const TAB_LABEL: Record<Tab, string> = { overview: 'Overview', creators: 'Creators', posts: 'Posts', leaderboard: 'Leaderboard', payouts: 'Payouts', sharing: 'Sharing' }
+const TAB_LABEL: Record<Tab, string> = { overview: 'Overview', creators: 'Creators', posts: 'Posts', payouts: 'Payouts', sharing: 'Sharing' }
 
 function Stat({ label, value, sub }: { label: string; value: string; sub?: string }) {
   return (
@@ -97,7 +97,6 @@ export default function CampaignDetail() {
   if (meta.error || !meta.data || !data.data || !derived) return <p role="alert" className="text-danger">Could not load this campaign. It may have been deleted, or you may not have access.</p>
 
   const { campaign: c, rules: r } = meta.data
-  const handleOf = new Map([...data.data.reels.map((p) => [p.creator_id, p.creators?.ig_handle ?? '—'] as const), ...data.data.creators.map((x) => [x.creator_id, x.creators?.ig_handle ?? '—'] as const)])
 
   function exportCsv() {
     const rows = [
@@ -166,26 +165,6 @@ export default function CampaignDetail() {
 
       {tab === 'creators' && <CampaignCreators campaignId={c.id} creators={data.data.creators} reels={data.data.reels} assignments={data.data.assignments} />}
       {tab === 'posts' && <CampaignPosts campaignId={c.id} reels={data.data.reels} assignments={data.data.assignments} suggestions={derived.suggestions} />}
-
-      {tab === 'leaderboard' && (
-        <Card className="overflow-x-auto">
-          {derived.assigned.length === 0 ? <p className="p-6 text-center text-sm text-muted">The leaderboard fills in once posts are assigned.</p> : (
-            <table className="w-full min-w-[480px] text-sm">
-              <thead className="border-b border-line text-left text-xs uppercase tracking-wide text-muted">
-                <tr><th className="p-3">#</th><th className="p-3">Creator</th><th className="p-3 text-right">Posts</th><th className="p-3 text-right">Views</th><th className="p-3 text-right">Avg views</th></tr>
-              </thead>
-              <tbody>
-                {leaderboard(derived.assigned).map((row, i) => (
-                  <tr key={row.creator_id} className="border-b border-line/60 last:border-0">
-                    <td className="p-3 text-muted">{i + 1}</td><td className="p-3 font-semibold">@{handleOf.get(row.creator_id) ?? '—'}</td>
-                    <td className="p-3 text-right tabular-nums">{row.posts}</td><td className="p-3 text-right tabular-nums">{num(row.views)}</td><td className="p-3 text-right tabular-nums">{num(row.avgViews)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
-        </Card>
-      )}
 
       {tab === 'sharing' && <CampaignSharing campaignId={c.id} />}
       {tab === 'payouts' && <CampaignPayouts campaignId={c.id} campaignName={c.name} />}

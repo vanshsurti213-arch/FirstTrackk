@@ -15,13 +15,15 @@ import { num } from '@/lib/format'
 
 interface Figures { posts: number; views: number | null; payable: number | null }
 
-function Row({ row, writable, figures, onOpen }: { row: CampaignCreatorRow; writable: boolean; figures: Figures; onOpen: () => void }) {
+function Row({ row, rank, writable, figures, onOpen }: { row: CampaignCreatorRow; rank: number; writable: boolean; figures: Figures; onOpen: () => void }) {
   const del = useRemoveCampaignCreator()
   return (
     <tr className="border-b border-line/60 last:border-0">
+      <td className="p-3 text-muted">{rank}</td>
       <td className="p-3 font-semibold"><button type="button" className="text-brand hover:underline" title="Open this creator's dashboard for the campaign" onClick={onOpen}>@{row.creators?.ig_handle ?? '—'}</button></td>
       <td className="p-3 text-right tabular-nums">{num(figures.posts)}</td>
       <td className="p-3 text-right tabular-nums">{num(figures.views)}</td>
+      <td className="p-3 text-right tabular-nums">{figures.views !== null && figures.posts > 0 ? num(Math.round(figures.views / figures.posts)) : '—'}</td>
       <td className="p-3 text-right tabular-nums" title="Approved and paid posts only. Approve posts on the Payouts tab.">{figures.payable === null ? '—' : formatPaise(figures.payable)}</td>
       <td className="p-3 text-right">{writable && <Button variant="ghost" size="sm" onClick={() => confirm(`Remove @${row.creators?.ig_handle} from this campaign? Their assigned posts stay assigned.`) && del.mutate(row.id)}>Remove</Button>}</td>
     </tr>
@@ -50,6 +52,8 @@ export function CampaignCreators({ campaignId, creators, reels, assignments }: {
     const known = mine.filter((r) => r.latest_views !== null)
     return { posts: mine.length, views: known.length ? known.reduce((t, r) => t + (r.latest_views as number), 0) : null, payable: payableBy.has(id) ? (payableBy.get(id) as number) : null }
   }
+  // Ranked by views, highest first. Creators with no view data yet go last.
+  const ranked = creators.map((c) => ({ c, f: figures(c.creator_id) })).sort((a, b) => (b.f.views ?? -1) - (a.f.views ?? -1))
 
   async function addPicked() {
     const r = await addToCampaign.mutateAsync([...picked].map((creator_id) => ({ creator_id })))
@@ -76,11 +80,11 @@ export function CampaignCreators({ campaignId, creators, reels, assignments }: {
         {creators.length === 0 ? (
           <p className="p-6 text-center text-sm text-muted">No creators in this campaign yet. Add some below.</p>
         ) : (
-          <table className="w-full min-w-[480px] text-sm">
+          <table className="w-full min-w-[560px] text-sm">
             <thead className="border-b border-line text-left text-xs uppercase tracking-wide text-muted">
-              <tr><th className="p-3">Creator</th><th className="p-3 text-right">Posts</th><th className="p-3 text-right">Views</th><th className="p-3 text-right">Payout</th><th className="p-3" /></tr>
+              <tr><th className="p-3">#</th><th className="p-3">Creator</th><th className="p-3 text-right">Posts</th><th className="p-3 text-right">Views</th><th className="p-3 text-right">Avg views</th><th className="p-3 text-right">Payout</th><th className="p-3" /></tr>
             </thead>
-            <tbody>{creators.map((c) => <Row key={c.id} row={c} writable={writable} figures={figures(c.creator_id)} onOpen={() => setOpenId(c.creator_id)} />)}</tbody>
+            <tbody>{ranked.map(({ c, f }, i) => <Row key={c.id} row={c} rank={i + 1} writable={writable} figures={f} onOpen={() => setOpenId(c.creator_id)} />)}</tbody>
           </table>
         )}
       </Card>
