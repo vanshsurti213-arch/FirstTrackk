@@ -159,3 +159,8 @@
 - Creator status (Active/Paused/Dropped, Admin and Manager only, table `creator_stage`, migration 0018), remove-creator button (blocked while the creator has payouts), "Views gained, 24h" tile back (7d stays removed).
 - Campaign totals keep counting assigned posts after a creator goes inactive or leaves the campaign; new "Creators by status" card on the campaign overview.
 - Refresh: top bar is now 'Refresh all'; each campaign has 'Refresh campaign' that queues only its creators (migration 0019, 10 min cooldown per campaign).
+
+## Dashboard v2 (reference-inspired)
+- Migration 0020: `dashboard_summary` and `views_over_time_filtered` (filters: campaign, creator, format, grid/trial).
+- Dashboard: Filter drawer, one KPI card (videos, views, likes, comments, engagement, comment rate, avg views, 24h gain), Daily Views Aggregate with Daily/Total toggle, sortable Top posts, post detail drawer. Leaderboard gains a Posts column.
+- Not built: tier badges, attribution overlays, per-day CSV, velocity strip (Meta gives no shares/saves/downloads; Instagram only).

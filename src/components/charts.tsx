@@ -1,4 +1,4 @@
-import { Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { Area, AreaChart, Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { shortDay } from '@/lib/format'
 
 const BRAND = '#0b3bb5'
@@ -51,6 +51,27 @@ export function BarSeries({ data, xKey, yKey, label, horizontal }: { data: Recor
         <Tooltip formatter={(v) => [new Intl.NumberFormat('en-IN').format(Number(v)), label]} labelFormatter={(v) => (/^\d{4}-/.test(String(v)) ? shortDay(String(v)) : String(v))} />
         <Bar dataKey={yKey} fill={BRAND} radius={horizontal ? [0, 6, 6, 0] : [6, 6, 0, 0]} />
       </BarChart>
+    </ResponsiveContainer>
+  )
+}
+
+/** Area chart for the dashboard's centrepiece. Null days are gaps. */
+export function AreaSeries({ data, xKey, yKey, label }: { data: Record<string, unknown>[]; xKey: string; yKey: string; label: string }) {
+  return (
+    <ResponsiveContainer width="100%" height="100%">
+      <AreaChart data={data} margin={{ left: 0, right: 8, top: 8, bottom: 0 }}>
+        <defs>
+          <linearGradient id="areaFill" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor={BRAND} stopOpacity={0.22} />
+            <stop offset="100%" stopColor={BRAND} stopOpacity={0.02} />
+          </linearGradient>
+        </defs>
+        <CartesianGrid stroke={GRID} strokeDasharray="4 4" vertical={false} />
+        <XAxis dataKey={xKey} tickFormatter={(v: string) => shortDay(String(v).slice(0, 10))} tick={{ fontSize: 11 }} minTickGap={24} />
+        <YAxis tickFormatter={compact} tick={{ fontSize: 11 }} width={44} />
+        <Tooltip formatter={(v) => [new Intl.NumberFormat('en-IN').format(Number(v)), label]} labelFormatter={(v) => shortDay(String(v).slice(0, 10))} />
+        <Area type="monotone" dataKey={yKey} stroke={BRAND} strokeWidth={2.5} fill="url(#areaFill)" dot={data.length < 3} connectNulls={false} />
+      </AreaChart>
     </ResponsiveContainer>
   )
 }

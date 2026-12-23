@@ -41,7 +41,7 @@ export default function Leaderboard() {
           <p className="p-6 text-sm text-muted">No creators yet. Add some on the Creators page.</p>
         ) : (
           <table className="w-full min-w-[640px] text-sm">
-            <thead className="text-left"><tr><th className={th}>#</th><th className={th}>Creator</th><th className={`${th} text-right`}>Total views</th><th className={`${th} text-right`}>Avg views</th><th className={`${th} text-right`}>Growth (7d)</th><th className={`${th} text-right`}>Consistency</th></tr></thead>
+            <thead className="text-left"><tr><th className={th}>#</th><th className={th}>Creator</th><th className={`${th} text-right`}>Posts</th><th className={`${th} text-right`}>Total views</th><th className={`${th} text-right`}>Avg views</th><th className={`${th} text-right`}>Growth (7d)</th><th className={`${th} text-right`}>Consistency</th></tr></thead>
             <tbody>
               {rows.map((c, i) => {
                 const cp = consistencyPct(c.last_fetched_at ? c.active_days_30 : null)
@@ -49,6 +49,7 @@ export default function Leaderboard() {
                   <tr key={c.creator_id} className="border-t border-line/60">
                     <td className="p-3 text-muted">{i + 1}</td>
                     <td className="p-3 font-semibold"><Link className="text-brand hover:underline" to={`/app/creators/${c.creator_id}`}>@{c.ig_handle}</Link></td>
+                    <td className="p-3 text-right tabular-nums">{num(c.posts)}</td>
                     <td className="p-3 text-right tabular-nums">{num(c.total_views)} <ViewBadge views={c.best_views} /></td>
                     <td className="p-3 text-right tabular-nums">{num(c.avg_views)}</td>
                     <td className="p-3 text-right tabular-nums">{signed(c.views_7d)}</td>
