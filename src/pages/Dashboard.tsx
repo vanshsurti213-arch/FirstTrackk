@@ -12,7 +12,7 @@ import { useCreatorStats, useOverview, usePostsSeries, useReels, type ReelMetric
 import { useDateRange } from '@/hooks/useDateRange'
 import { FilterBar } from '@/components/FilterBar'
 import { useWorkspace } from '@/hooks/useWorkspace'
-import { formatIST, num, rate, signed } from '@/lib/format'
+import { formatIST, num, rate, shortDay, signed } from '@/lib/format'
 
 function Kpi({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
@@ -75,8 +75,12 @@ export default function Dashboard() {
   }
 
   const sm = summary.data
-  const chart = series.data ?? []
-  const hasChart = chart.some((d) => (mode === 'daily' ? d.daily : d.total) !== null)
+  const all = series.data ?? []
+  // Daily gain needs a day before it to compare with, so the first tracked day is the baseline and Daily starts the day after.
+  const firstGain = all.findIndex((d) => d.daily !== null)
+  const chart = mode === 'daily' ? (firstGain < 0 ? [] : all.slice(firstGain)) : all
+  const baseline = all.length > 0 ? all[0].day : null
+  const hasChart = chart.length > 0
   const updated = (stats.data ?? []).map((c) => c.last_fetched_at).filter(Boolean).sort().pop() ?? null
   const top = [...(stats.data ?? [])].filter((s) => s.total_views !== null).sort((a, b) => (b.total_views ?? 0) - (a.total_views ?? 0)).slice(0, 6).map((s) => ({ name: `@${s.ig_handle}`, views: s.total_views }))
   const nFilters = activeFilterCount(filters)
@@ -115,13 +119,13 @@ export default function Dashboard() {
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h3 className="text-lg font-bold">Daily Views Aggregate</h3>
-            <p className="text-xs text-muted">{mode === 'daily' ? 'Views gained per day' : 'Total tracked views at the end of each day'} · from the first day tracking began for these posts{nFilters > 0 ? ' · filtered' : ''}</p>
+            <p className="text-xs text-muted">{mode === 'daily' ? 'Views gained per day' : 'Total tracked views at the end of each day'} · {mode === 'daily' && baseline ? `${shortDay(baseline)} is the baseline day (tracking began, nothing earlier to compare). Switch to Total to see it.` : 'from the first day tracking began for these posts'}{nFilters > 0 ? ' · filtered' : ''}</p>
           </div>
           <Segmented<'daily' | 'total'> label="Chart mode" value={mode} onChange={(v) => setMode(v ?? 'daily')} options={[{ value: 'daily', label: 'Daily' }, { value: 'total', label: 'Total' }]} />
         </div>
         <div className="mt-3 h-64">
           {series.isLoading ? <div className="h-full animate-pulse rounded-xl bg-line/60" />
-            : !hasChart ? <p className="flex h-full items-center justify-center px-6 text-center text-sm text-muted">{chart.length > 0 && mode === 'daily' ? 'Daily gains need two days of snapshots. Check back tomorrow, or switch to Total.' : 'No snapshots for this filter yet. Data appears after the first fetch.'}</p>
+            : !hasChart ? <p className="flex h-full items-center justify-center px-6 text-center text-sm text-muted">{all.length > 0 && mode === 'daily' ? 'Daily gains need two days of snapshots. Check back tomorrow, or switch to Total.' : 'No snapshots for this filter yet. Data appears after the first fetch.'}</p>
             : <AreaSeries data={chart} xKey="day" yKey={mode} label={mode === 'daily' ? 'Gained' : 'Views'} />}
         </div>
       </Card>
