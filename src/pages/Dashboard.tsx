@@ -123,7 +123,8 @@ export default function Dashboard() {
           <Segmented<'daily' | 'total'> label="Chart mode" value={mode} onChange={(v) => setMode(v ?? 'daily')} options={[{ value: 'daily', label: 'Daily' }, { value: 'total', label: 'Total' }]} />
         </div>
         <div className="mt-3 h-64">
-          {series.isLoading ? <div className="h-full animate-pulse rounded-xl bg-line/60" />
+          {series.error ? <p role="alert" className="flex h-full items-center justify-center px-6 text-center text-sm text-danger">Could not load the chart: {(series.error as Error).message}</p>
+            : series.isLoading ? <div className="h-full animate-pulse rounded-xl bg-line/60" />
             : !hasChart ? <p className="flex h-full items-center justify-center px-6 text-center text-sm text-muted">{all.length > 0 && mode === 'daily' ? 'Daily gains need two days of snapshots. Check back tomorrow, or switch to Total.' : 'No snapshots for this filter yet. Data appears after the first fetch.'}</p>
             : <AreaSeries data={chart} xKey="day" yKey={mode} label={mode === 'daily' ? 'Gained' : 'Views'} />}
         </div>
