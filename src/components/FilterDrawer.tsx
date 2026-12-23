@@ -22,7 +22,7 @@ function Chips<T extends string>({ label, value, options, onChange }: { label: s
   )
 }
 
-/** Campaign, creator, format and trial/grid. Nothing changes until Apply. */
+/** Campaign, creator, format. Nothing changes until Apply. */
 export function FilterDrawer({ open, onClose, value, onApply }: { open: boolean; onClose: () => void; value: DashFilters; onApply: (f: DashFilters) => void }) {
   const campaigns = useCampaigns()
   const creators = useCreatorStats()
@@ -46,8 +46,6 @@ export function FilterDrawer({ open, onClose, value, onApply }: { open: boolean;
       </select>
       <Chips label="Format" value={draft.format} onChange={(format) => set({ format })}
         options={[{ value: 'reaction', label: 'Reaction' }, { value: 'talking_head', label: 'Talking Head' }, { value: 'untagged', label: 'Not tagged' }]} />
-      <Chips label="Grid or trial" value={draft.kind} onChange={(kind) => set({ kind })}
-        options={[{ value: 'grid', label: 'On grid' }, { value: 'trial', label: 'Trial' }, { value: 'untagged', label: 'Not tagged' }]} />
     </Drawer>
   )
 }

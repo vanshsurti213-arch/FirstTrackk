@@ -6,14 +6,13 @@ export interface DashFilters {
   campaignId: string | null
   creatorId: string | null
   format: 'reaction' | 'talking_head' | 'untagged' | null
-  kind: 'trial' | 'grid' | 'untagged' | null
 }
-export const NO_FILTERS: DashFilters = { campaignId: null, creatorId: null, format: null, kind: null }
-export const activeFilterCount = (f: DashFilters) => [f.campaignId, f.creatorId, f.format, f.kind].filter(Boolean).length
+export const NO_FILTERS: DashFilters = { campaignId: null, creatorId: null, format: null }
+export const activeFilterCount = (f: DashFilters) => [f.campaignId, f.creatorId, f.format].filter(Boolean).length
 
 const n = (v: unknown): number | null => (v === null || v === undefined ? null : Number(v))
 
-const args = (ws: string, f: DashFilters) => ({ p_ws: ws, p_campaign: f.campaignId, p_creator: f.creatorId, p_format: f.format, p_kind: f.kind })
+const args = (ws: string, f: DashFilters) => ({ p_ws: ws, p_campaign: f.campaignId, p_creator: f.creatorId, p_format: f.format })
 
 export interface DashSummary {
   videos: number; views: number | null; likes: number | null; comments: number | null; avg_views: number | null

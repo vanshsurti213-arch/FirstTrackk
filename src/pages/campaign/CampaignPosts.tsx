@@ -30,8 +30,6 @@ export function CampaignPosts({ campaignId, reels, assignments, suggestions }: {
     <div className="flex flex-wrap gap-1.5">
       <Segmented label="Format" disabled={!writable} value={r.format} options={[{ value: 'reaction', label: 'Reaction' }, { value: 'talking_head', label: 'Talking Head' }]}
         onChange={(v) => run(tag.mutateAsync({ reelId: r.id, patch: { format: v } }))} />
-      <Segmented label="On grid or trial" disabled={!writable} value={r.is_trial === null ? null : r.is_trial ? 'trial' : 'grid'} options={[{ value: 'grid', label: 'On grid' }, { value: 'trial', label: 'Trial', title: 'Trial reel, not on the profile grid' }]}
-        onChange={(v) => run(tag.mutateAsync({ reelId: r.id, patch: { is_trial: v === null ? null : v === 'trial' } }))} />
     </div>
   )
 

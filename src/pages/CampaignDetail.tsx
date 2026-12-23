@@ -102,7 +102,7 @@ export default function CampaignDetail() {
   function exportCsv() {
     const fmt = new Map(data.data!.creators.map((x) => [x.creator_id, x]))
     const rows = [
-      ['Campaign', 'Creator', 'Cohort', 'Posted (IST)', 'Format', 'Type', 'Views', 'Likes', 'Comments', 'Status', 'Link'],
+      ['Campaign', 'Creator', 'Cohort', 'Posted (IST)', 'Format', 'Views', 'Likes', 'Comments', 'Status', 'Link'],
       ...derived!.assigned.map((p) => [
         c.name, `@${p.creators?.ig_handle ?? ''}`, fmt.get(p.creator_id)?.cohort ?? '', formatIST(p.posted_at).replace('—', ''),
         p.format === 'reaction' ? 'Reaction' : p.format === 'talking_head' ? 'Talking Head' : '',

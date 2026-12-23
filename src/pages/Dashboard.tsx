@@ -61,7 +61,7 @@ export default function Dashboard() {
   const stats = useCreatorStats()
   const campaigns = useCampaigns()
   const alerts = useAlerts(5)
-  const topPosts = useReels({ campaignId: filters.campaignId ?? undefined, creatorId: filters.creatorId ?? undefined, format: filters.format ?? 'any', kind: filters.kind ?? 'any', status: 'active' }, 0, sort, 10)
+  const topPosts = useReels({ campaignId: filters.campaignId ?? undefined, creatorId: filters.creatorId ?? undefined, format: filters.format ?? 'any', status: 'active' }, 0, sort, 10)
 
   if (overview.isLoading) return <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{Array.from({ length: 8 }, (_, i) => <div key={i} className="h-24 animate-pulse rounded-2xl bg-line/60" />)}</div>
   if (overview.error || !overview.data) return <p role="alert" className="text-danger">Could not load the dashboard.</p>
