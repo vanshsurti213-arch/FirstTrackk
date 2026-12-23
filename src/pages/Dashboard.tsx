@@ -8,9 +8,6 @@ import { ViewBadge } from '@/components/Badges'
 import { FilterDrawer } from '@/components/FilterDrawer'
 import { PostDrawer } from '@/components/PostDrawer'
 import { Segmented } from '@/components/Segmented'
-import { useAlerts } from '@/hooks/useAlerts'
-import { AlertItem } from '@/pages/Alerts'
-import { useCampaigns } from '@/hooks/useCampaigns'
 import { activeFilterCount, NO_FILTERS, useDashSeries, useDashSummary, type DashFilters } from '@/hooks/useDashboard'
 import { useCreatorStats, useOverview, usePostsSeries, useReels, type ReelMetric } from '@/hooks/useMetrics'
 import { useDateRange } from '@/hooks/useDateRange'
@@ -59,8 +56,6 @@ export default function Dashboard() {
   const series = useDashSeries(filters, from, to)
   const posts = usePostsSeries(from, to)
   const stats = useCreatorStats()
-  const campaigns = useCampaigns()
-  const alerts = useAlerts(5)
   const topPosts = useReels({ campaignId: filters.campaignId ?? undefined, creatorId: filters.creatorId ?? undefined, format: filters.format ?? 'any', status: 'active' }, 0, sort, 10)
 
   if (overview.isLoading) return <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{Array.from({ length: 8 }, (_, i) => <div key={i} className="h-24 animate-pulse rounded-2xl bg-line/60" />)}</div>
@@ -85,7 +80,6 @@ export default function Dashboard() {
   const hasChart = chart.some((d) => (mode === 'daily' ? d.daily : d.total) !== null)
   const updated = (stats.data ?? []).map((c) => c.last_fetched_at).filter(Boolean).sort().pop() ?? null
   const top = [...(stats.data ?? [])].filter((s) => s.total_views !== null).sort((a, b) => (b.total_views ?? 0) - (a.total_views ?? 0)).slice(0, 6).map((s) => ({ name: `@${s.ig_handle}`, views: s.total_views }))
-  const comparison = (campaigns.data ?? []).filter((c) => c.stats?.views !== null && c.stats?.views !== undefined).map((c) => ({ name: c.campaign.name.slice(0, 18), views: c.stats!.views }))
   const nFilters = activeFilterCount(filters)
   return (
     <div className="space-y-4">
@@ -166,14 +160,6 @@ export default function Dashboard() {
         <ChartBox title="Top creators" note="By total views" empty={top.length === 0 ? 'No view data yet.' : null}>
           <BarSeries data={top} xKey="name" yKey="views" label="Views" horizontal />
         </ChartBox>
-        <ChartBox title="Campaign comparison" note="Views from assigned posts" empty={comparison.length === 0 ? 'Create a campaign and assign posts to compare.' : null}>
-          <BarSeries data={comparison} xKey="name" yKey="views" label="Views" />
-        </ChartBox>
-        <Card className="p-4">
-          <div className="flex items-center justify-between"><h3 className="font-bold">Alerts</h3><Link to="/app/alerts" className="text-sm text-brand hover:underline">All alerts</Link></div>
-          {alerts.data?.length === 0 && <p className="mt-2 text-sm text-muted">No alerts yet. You will see new posts, viral spikes, quiet creators and token warnings here.</p>}
-          <ul className="mt-1 divide-y divide-line/60 text-sm">{(alerts.data ?? []).map((a) => <AlertItem key={a.id} a={a} />)}</ul>
-        </Card>
       </div>
     </div>
   )
