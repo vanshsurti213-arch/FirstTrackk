@@ -1,43 +1,28 @@
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
-import { Input } from '@/components/ui/input'
 import { CreatorCampaignPanel } from './CreatorCampaignPanel'
 import { useCreators, useAddCreators } from '@/hooks/useCreators'
-import { useAddCampaignCreators, useRemoveCampaignCreator, useUpdateCampaignCreator, type Assignment, type CampaignCreatorRow, type CampaignReel, type ReelFormat } from '@/hooks/useCampaignData'
+import { useAddCampaignCreators, useRemoveCampaignCreator, type Assignment, type CampaignCreatorRow, type CampaignReel } from '@/hooks/useCampaignData'
 import { useWorkspace } from '@/hooks/useWorkspace'
 import { supabase } from '@/lib/supabase'
 import { canWrite } from '@/lib/roles'
 import { parseHandles } from '../../../shared/handles'
-import { paiseToInput, parseRupeesToPaise } from '../../../shared/money'
+import { formatPaise } from '../../../shared/money'
+import { summarizeByCreator } from '../../../shared/payout'
+import { usePayoutData } from '@/hooks/usePayouts'
+import { num } from '@/lib/format'
 
-function Row({ row, writable, onOpen }: { row: CampaignCreatorRow; writable: boolean; onOpen: () => void }) {
-  const upd = useUpdateCampaignCreator()
+interface Figures { posts: number; views: number | null; payable: number | null }
+
+function Row({ row, writable, figures, onOpen }: { row: CampaignCreatorRow; writable: boolean; figures: Figures; onOpen: () => void }) {
   const del = useRemoveCampaignCreator()
-  const [cohort, setCohort] = useState(row.cohort ?? '')
-  const [rate, setRate] = useState(paiseToInput(row.pay_rate_paise))
-  const [err, setErr] = useState<string | null>(null)
   return (
     <tr className="border-b border-line/60 last:border-0">
       <td className="p-3 font-semibold"><button type="button" className="text-brand hover:underline" title="Open this creator's dashboard for the campaign" onClick={onOpen}>@{row.creators?.ig_handle ?? '—'}</button></td>
-      <td className="p-3">
-        <select disabled={!writable} className="h-9 rounded-lg border border-line bg-surface px-2 text-sm" value={row.format ?? ''}
-          onChange={(e) => upd.mutate({ id: row.id, patch: { format: (e.target.value || null) as ReelFormat | null } })}>
-          <option value="">Varies per post</option><option value="reaction">Reaction</option><option value="talking_head">Talking Head</option>
-        </select>
-      </td>
-      <td className="p-3"><Input disabled={!writable} className="h-9 w-28" placeholder="Cohort" value={cohort} onChange={(e) => setCohort(e.target.value)}
-        onBlur={() => cohort !== (row.cohort ?? '') && upd.mutate({ id: row.id, patch: { cohort: cohort.trim() || null } })} /></td>
-      <td className="p-3">
-        <Input disabled={!writable} className="h-9 w-28" placeholder="Campaign rule" inputMode="decimal" value={rate} onChange={(e) => { setRate(e.target.value); setErr(null) }}
-          onBlur={() => {
-            if (rate.trim() === '') return row.pay_rate_paise !== null ? upd.mutate({ id: row.id, patch: { pay_rate_paise: null } }) : undefined
-            const p = parseRupeesToPaise(rate)
-            if (p === null) return setErr('Enter rupees, like 400')
-            if (p !== row.pay_rate_paise) upd.mutate({ id: row.id, patch: { pay_rate_paise: p } })
-          }} />
-        {err && <span className="block text-xs text-danger">{err}</span>}
-      </td>
+      <td className="p-3 text-right tabular-nums">{num(figures.posts)}</td>
+      <td className="p-3 text-right tabular-nums">{num(figures.views)}</td>
+      <td className="p-3 text-right tabular-nums" title="Approved and paid posts only. Approve posts on the Payouts tab.">{figures.payable === null ? '—' : formatPaise(figures.payable)}</td>
       <td className="p-3 text-right">{writable && <Button variant="ghost" size="sm" onClick={() => confirm(`Remove @${row.creators?.ig_handle} from this campaign? Their assigned posts stay assigned.`) && del.mutate(row.id)}>Remove</Button>}</td>
     </tr>
   )
@@ -58,6 +43,13 @@ export function CampaignCreators({ campaignId, creators, reels, assignments }: {
   const inCampaign = new Set(creators.map((c) => c.creator_id))
   const available = (all.data ?? []).filter((c) => !inCampaign.has(c.id))
   const parsed = parseHandles(bulk)
+  const payouts = usePayoutData(campaignId)
+  const payableBy = new Map(summarizeByCreator(payouts.data?.payouts ?? []).map((t) => [t.creator_id, t.payable_paise]))
+  const figures = (id: string): Figures => {
+    const mine = reels.filter((r) => r.creator_id === id && assigned.has(r.id))
+    const known = mine.filter((r) => r.latest_views !== null)
+    return { posts: mine.length, views: known.length ? known.reduce((t, r) => t + (r.latest_views as number), 0) : null, payable: payableBy.has(id) ? (payableBy.get(id) as number) : null }
+  }
 
   async function addPicked() {
     const r = await addToCampaign.mutateAsync([...picked].map((creator_id) => ({ creator_id })))
@@ -84,11 +76,11 @@ export function CampaignCreators({ campaignId, creators, reels, assignments }: {
         {creators.length === 0 ? (
           <p className="p-6 text-center text-sm text-muted">No creators in this campaign yet. Add some below.</p>
         ) : (
-          <table className="w-full min-w-[600px] text-sm">
+          <table className="w-full min-w-[480px] text-sm">
             <thead className="border-b border-line text-left text-xs uppercase tracking-wide text-muted">
-              <tr><th className="p-3">Creator</th><th className="p-3" title="Only a default. Each post is tagged on the Posts page.">Default format</th><th className="p-3">Cohort</th><th className="p-3">Pay rate (₹)</th><th className="p-3" /></tr>
+              <tr><th className="p-3">Creator</th><th className="p-3 text-right">Posts</th><th className="p-3 text-right">Views</th><th className="p-3 text-right">Payout</th><th className="p-3" /></tr>
             </thead>
-            <tbody>{creators.map((c) => <Row key={c.id} row={c} writable={writable} onOpen={() => setOpenId(c.creator_id)} />)}</tbody>
+            <tbody>{creators.map((c) => <Row key={c.id} row={c} writable={writable} figures={figures(c.creator_id)} onOpen={() => setOpenId(c.creator_id)} />)}</tbody>
           </table>
         )}
       </Card>

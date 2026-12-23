@@ -100,11 +100,10 @@ export default function CampaignDetail() {
   const handleOf = new Map([...data.data.reels.map((p) => [p.creator_id, p.creators?.ig_handle ?? '—'] as const), ...data.data.creators.map((x) => [x.creator_id, x.creators?.ig_handle ?? '—'] as const)])
 
   function exportCsv() {
-    const fmt = new Map(data.data!.creators.map((x) => [x.creator_id, x]))
     const rows = [
-      ['Campaign', 'Creator', 'Cohort', 'Posted (IST)', 'Format', 'Views', 'Likes', 'Comments', 'Status', 'Link'],
+      ['Campaign', 'Creator', 'Posted (IST)', 'Format', 'Views', 'Likes', 'Comments', 'Status', 'Link'],
       ...derived!.assigned.map((p) => [
-        c.name, `@${p.creators?.ig_handle ?? ''}`, fmt.get(p.creator_id)?.cohort ?? '', formatIST(p.posted_at).replace('—', ''),
+        c.name, `@${p.creators?.ig_handle ?? ''}`, formatIST(p.posted_at).replace('—', ''),
         p.format === 'reaction' ? 'Reaction' : p.format === 'talking_head' ? 'Talking Head' : '',
         p.is_trial === null ? '' : p.is_trial ? 'Trial (not on grid)' : 'On grid',
         p.latest_views, p.latest_likes, p.latest_comments, p.status === 'active' ? 'Active' : 'Removed', p.permalink ?? '',
