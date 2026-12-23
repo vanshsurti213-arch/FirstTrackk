@@ -57,3 +57,20 @@ export function useDashSeries(f: DashFilters) {
     },
   })
 }
+
+export type PostDayPoint = { day: string; posts: number; views: number | null }
+
+/** Views of the posts published on each IST day, from the first post ever made. Only days with posts appear. */
+export function useViewsByPostDate(f: DashFilters) {
+  const { current } = useWorkspace()
+  return useQuery({
+    queryKey: ['dash-by-post-date', current?.id, f],
+    enabled: Boolean(current),
+    placeholderData: (prev) => prev,
+    queryFn: async (): Promise<PostDayPoint[]> => {
+      const { data, error } = await supabase.rpc('views_by_post_date', args(current!.id, f))
+      if (error) throw error
+      return (data as { day: string; posts: number; views: number | null }[]).map((r) => ({ day: r.day, posts: Number(r.posts), views: n(r.views) }))
+    },
+  })
+}

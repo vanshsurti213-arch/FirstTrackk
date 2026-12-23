@@ -7,7 +7,7 @@ import { AreaSeries, BarSeries, ChartBox } from '@/components/charts'
 import { ViewBadge } from '@/components/Badges'
 import { PostDrawer } from '@/components/PostDrawer'
 import { Segmented } from '@/components/Segmented'
-import { activeFilterCount, NO_FILTERS, useDashSeries, useDashSummary, type DashFilters } from '@/hooks/useDashboard'
+import { activeFilterCount, NO_FILTERS, useDashSeries, useDashSummary, useViewsByPostDate, type DashFilters } from '@/hooks/useDashboard'
 import { useCreatorStats, useOverview, usePostsSeries, useReels, type ReelMetric } from '@/hooks/useMetrics'
 import { useDateRange } from '@/hooks/useDateRange'
 import { FilterBar } from '@/components/FilterBar'
@@ -47,12 +47,13 @@ export default function Dashboard() {
   const { current } = useWorkspace()
   const { from, to } = useDateRange()
   const [filters, setFilters] = useState<DashFilters>(NO_FILTERS)
-  const [mode, setMode] = useState<'daily' | 'total'>('daily')
+  const [mode, setMode] = useState<'posted' | 'daily' | 'total'>('posted')
   const [sort, setSort] = useState<Sort>('latest_views')
   const [open, setOpen] = useState<ReelMetric | null>(null)
   const overview = useOverview()
   const summary = useDashSummary(filters)
   const series = useDashSeries(filters)
+  const byPost = useViewsByPostDate(filters)
   const posts = usePostsSeries(from, to)
   const stats = useCreatorStats()
   const topPosts = useReels({ campaignId: filters.campaignId ?? undefined, creatorId: filters.creatorId ?? undefined, format: filters.format ?? 'any', status: 'active' }, 0, sort, 10)
@@ -77,7 +78,9 @@ export default function Dashboard() {
   const sm = summary.data
   const all = series.data ?? []
   // Daily gain needs a day before it to compare with, so the first tracked day is the baseline and Daily starts the day after.
-  const chart = all.filter((d) => (mode === 'daily' ? d.daily : d.total) !== null)
+  const postedChart = (byPost.data ?? []).filter((d) => d.views !== null)
+  const chart = mode === 'posted' ? postedChart : all.filter((d) => (mode === 'daily' ? d.daily : d.total) !== null)
+  const active = mode === 'posted' ? byPost : series
   const baseline = all.length > 0 ? all[0].day : null
   const hasChart = chart.length > 0
   const updated = (stats.data ?? []).map((c) => c.last_fetched_at).filter(Boolean).sort().pop() ?? null
@@ -118,15 +121,19 @@ export default function Dashboard() {
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h3 className="text-lg font-bold">Daily Views Aggregate</h3>
-            <p className="text-xs text-muted">{mode === 'daily' ? 'Views gained per day' : 'Total tracked views at the end of each day'} · {mode === 'daily' && baseline ? `${shortDay(baseline)} has no daily figure (tracking began, nothing earlier to compare). Days without data are not shown.` : 'from the first day tracking began for these posts'}{nFilters > 0 ? ' · filtered' : ''}</p>
+            <p className="text-xs text-muted">{mode === 'posted'
+              ? `Current views of the posts published on each day, from the first post (${chart.length > 0 ? shortDay(chart[0].day) : '—'}). Days with no posts are not shown.${nFilters > 0 ? ' Filtered.' : ''}`
+              : mode === 'daily'
+                ? `Views gained per day since tracking began${baseline ? ` (${shortDay(baseline)} has no daily figure: nothing earlier to compare)` : ''}. Days without data are not shown.`
+                : 'Total tracked views at the end of each day, since tracking began.'}</p>
           </div>
-          <Segmented<'daily' | 'total'> label="Chart mode" value={mode} onChange={(v) => setMode(v ?? 'daily')} options={[{ value: 'daily', label: 'Daily' }, { value: 'total', label: 'Total' }]} />
+          <Segmented<'posted' | 'daily' | 'total'> label="Chart mode" value={mode} onChange={(v) => setMode(v ?? 'posted')} options={[{ value: 'posted', label: 'By post date', title: 'Views of the posts published each day, from the first post' }, { value: 'daily', label: 'Daily gain' }, { value: 'total', label: 'Total' }]} />
         </div>
         <div className="mt-3 h-64">
-          {series.error ? <p role="alert" className="flex h-full items-center justify-center px-6 text-center text-sm text-danger">Could not load the chart: {(series.error as Error).message}</p>
-            : series.isLoading ? <div className="h-full animate-pulse rounded-xl bg-line/60" />
+          {active.error ? <p role="alert" className="flex h-full items-center justify-center px-6 text-center text-sm text-danger">Could not load the chart: {(active.error as Error).message}</p>
+            : active.isLoading ? <div className="h-full animate-pulse rounded-xl bg-line/60" />
             : !hasChart ? <p className="flex h-full items-center justify-center px-6 text-center text-sm text-muted">{all.length > 0 && mode === 'daily' ? 'Daily gains need two days of snapshots. Check back tomorrow, or switch to Total.' : 'No snapshots for this filter yet. Data appears after the first fetch.'}</p>
-            : <AreaSeries data={chart} xKey="day" yKey={mode} label={mode === 'daily' ? 'Gained' : 'Views'} />}
+            : <AreaSeries data={chart} xKey="day" yKey={mode === 'posted' ? 'views' : mode} label={mode === 'daily' ? 'Gained' : 'Views'} />}
         </div>
       </Card>
 
