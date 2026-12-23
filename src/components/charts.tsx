@@ -70,7 +70,7 @@ export function AreaSeries({ data, xKey, yKey, label }: { data: Record<string, u
         <XAxis dataKey={xKey} tickFormatter={(v: string) => shortDay(String(v).slice(0, 10))} tick={{ fontSize: 11 }} minTickGap={24} />
         <YAxis tickFormatter={compact} tick={{ fontSize: 11 }} width={44} />
         <Tooltip formatter={(v) => [new Intl.NumberFormat('en-IN').format(Number(v)), label]} labelFormatter={(v) => shortDay(String(v).slice(0, 10))} />
-        <Area type="monotone" dataKey={yKey} stroke={BRAND} strokeWidth={2.5} fill="url(#areaFill)" dot={data.length < 3} connectNulls={false} />
+        <Area type="linear" dataKey={yKey} stroke={BRAND} strokeWidth={2.5} fill="url(#areaFill)" dot={data.length < 3} connectNulls={false} />
       </AreaChart>
     </ResponsiveContainer>
   )
