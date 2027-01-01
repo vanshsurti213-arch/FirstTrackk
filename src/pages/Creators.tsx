@@ -25,6 +25,18 @@ function StatusPill({ c }: { c: CreatorStat }) {
   return <Pill tone={tone}>{label}</Pill>
 }
 
+type Group = 'active' | 'inactive' | 'paused' | 'dropped' | 'unreadable' | 'pending'
+type View = Group | 'all'
+const GROUP_LABEL: Record<Group, string> = { active: 'Active', inactive: 'Inactive', paused: 'Paused', dropped: 'Dropped', unreadable: 'Unreadable', pending: 'Pending' }
+
+/** The one status a creator is shown under: the manual status if an Admin or Manager set one, otherwise the automatic one. */
+function groupOf(c: CreatorStat, stage: CreatorStage | undefined): Group {
+  if (stage) return stage
+  if (c.account_status === 'unreadable') return 'unreadable'
+  if (c.account_status === 'pending') return 'pending'
+  return creatorStatus({ account_status: c.account_status, trial_pending: c.trial_pending, last_post_at: c.last_post_at }) === 'inactive' ? 'inactive' : 'active'
+}
+
 const STAGE_LABEL: Record<CreatorStage, string> = { active: 'Active', paused: 'Paused', dropped: 'Dropped' }
 
 /** Admin and Manager only: set a manual status, or remove the creator. */
@@ -160,7 +172,12 @@ export default function Creators() {
   const writable = canWrite(current?.role)
   const stages = useCreatorStages(writable)
   const [manageErr, setManageErr] = useState<string | null>(null)
-  const rows = (data ?? []).filter((c) => c.ig_handle.includes(q.trim().toLowerCase().replace(/^@/, '')))
+  const [view, setView] = useState<View>('active')
+  const all = (data ?? []).map((c) => ({ c, g: groupOf(c, writable ? stages.data?.get(c.creator_id) : undefined) }))
+  const summary = (g: Group) => { const m = all.filter((x) => x.g === g); return { n: m.length, videos: m.reduce((t, x) => t + (x.c.last_fetched_at ? x.c.posts : 0), 0) } }
+  const groups: Group[] = ['active', 'inactive', ...(writable ? (['paused', 'dropped'] as Group[]) : []), 'unreadable', 'pending']
+  const term = q.trim().toLowerCase().replace(/^@/, '')
+  const rows = all.filter((x) => (view === 'all' || x.g === view) && x.c.ig_handle.includes(term)).map((x) => x.c)
 
   return (
     <div>
@@ -196,8 +213,28 @@ export default function Creators() {
 
       {data && data.length > 0 && (
         <>
+          <div className="mb-3 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+            {groups.map((g) => {
+              const t = summary(g)
+              return (
+                <button key={g} type="button" onClick={() => setView(g)} aria-pressed={view === g}
+                  className={`rounded-2xl border p-3 text-left transition-colors ${view === g ? 'border-brand bg-brand-soft' : 'border-line bg-surface hover:bg-brand-soft/60'}`}>
+                  <p className="text-xs uppercase tracking-wide text-muted">{GROUP_LABEL[g]}</p>
+                  <p className="mt-0.5 text-2xl font-extrabold tabular-nums">{t.n}</p>
+                  <p className="text-xs text-muted">{num(t.videos)} video{t.videos === 1 ? '' : 's'}</p>
+                </button>
+              )
+            })}
+          </div>
           <div className="sticky top-[57px] z-10 -mx-3 mb-3 bg-cream/95 px-3 py-2 backdrop-blur sm:-mx-6 sm:px-6">
-            <Input className="max-w-xs" placeholder="Search creators" value={q} onChange={(e) => setQ(e.target.value)} />
+            <div className="flex flex-wrap items-center gap-2">
+              <Input className="max-w-xs" placeholder="Search creators" value={q} onChange={(e) => setQ(e.target.value)} />
+              <select aria-label="Show creators" className="h-10 rounded-xl border border-line bg-surface px-3 text-sm" value={view} onChange={(e) => setView(e.target.value as View)}>
+                <option value="all">All creators ({all.length})</option>
+                {groups.map((g) => <option key={g} value={g}>{GROUP_LABEL[g]} ({summary(g).n})</option>)}
+              </select>
+              <span className="text-xs text-muted">Paused and Dropped creators are still refreshed at least once a day, so their views keep counting.</span>
+            </div>
           </div>
           <Card className="overflow-x-auto">
             <table className="w-full min-w-[1100px] text-sm">
@@ -235,7 +272,7 @@ export default function Creators() {
                 ))}
               </tbody>
             </table>
-            {rows.length === 0 && <p className="p-6 text-center text-sm text-muted">No creators match "{q}".</p>}
+            {rows.length === 0 && <p className="p-6 text-center text-sm text-muted">{q ? `No creators match "${q}" here.` : `No ${view === 'all' ? '' : GROUP_LABEL[view].toLowerCase() + ' '}creators.`}</p>}
           </Card>
         </>
       )}
