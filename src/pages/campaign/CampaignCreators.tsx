@@ -97,7 +97,7 @@ export function CampaignCreators({ campaignId, creators, reels, assignments, gro
       {others.length > 0 && (
         <div>
           <h3 className="mb-2 font-bold">Not active ({others.length})</h3>
-          <p className="mb-2 text-sm text-muted">Not ranked. Their videos are still refreshed daily and still count in totals you see under Posts and Payouts.</p>
+          <p className="mb-2 text-sm text-muted">Not ranked. Their videos are still refreshed daily and still count in the campaign's views, posts and payouts.</p>
           <Card className="overflow-x-auto">
             <table className="w-full min-w-[560px] text-sm">
               <thead className="border-b border-line text-left text-xs uppercase tracking-wide text-muted">

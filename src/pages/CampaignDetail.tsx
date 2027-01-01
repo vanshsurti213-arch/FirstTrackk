@@ -143,16 +143,16 @@ export default function CampaignDetail() {
       {tab === 'overview' && (
         <div className="space-y-4">
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <Stat label="Campaign views" value={num(derived.activeViews)} sub="Active creators only" />
-            <Stat label="Posts" value={num(derived.activeAssigned.length)} sub={`Active creators · ${derived.suggestions.length} suggested`} />
+            <Stat label="Campaign views" value={num(derived.views)} sub={`${num(derived.activeViews)} from active creators`} />
+            <Stat label="Posts" value={num(derived.assigned.length)} sub={`${derived.activeAssigned.length} from active creators · ${derived.suggestions.length} suggested`} />
             <Stat label="Active creators" value={num(derived.activeCreators)} sub={data.data.creators.length > derived.activeCreators ? `${data.data.creators.length - derived.activeCreators} not active` : undefined} />
             <Stat label="Pay model" value={r.model === 'per_format' ? 'By format' : r.model === 'fixed' ? 'Fixed' : 'CPM'} />
           </div>
           <CreatorStatusCard campaignCreatorIds={new Set(data.data.creators.map((x) => x.creator_id))} assigned={derived.assigned}
             status={groups} />
           <Card className="grid gap-4 p-4 sm:grid-cols-2">
-            <Progress label="Views" value={derived.activeViews} target={c.target_views} />
-            <Progress label="Posts" value={derived.activeAssigned.length} target={c.target_posts} />
+            <Progress label="Views" value={derived.views} target={c.target_views} />
+            <Progress label="Posts" value={derived.assigned.length} target={c.target_posts} />
           </Card>
           <Card className="p-4 text-sm">
             <h3 className="font-bold">Pay rules</h3>
