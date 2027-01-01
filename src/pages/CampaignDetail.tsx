@@ -8,7 +8,8 @@ import { CampaignStatusPill } from '@/components/CampaignStatusPill'
 import { RefreshCampaignButton } from '@/components/RefreshButton'
 import { useCampaignData } from '@/hooks/useCampaignData'
 import { useCreatorStats } from '@/hooks/useMetrics'
-import { creatorStatus } from '../../shared/metrics'
+import { useCreatorStages } from '@/hooks/useCreators'
+import { groupOf, type Group as CGroup } from '@/lib/creatorGroup'
 import { useCampaignWithRules, useDeleteCampaign } from '@/hooks/useCampaigns'
 import { useWorkspace } from '@/hooks/useWorkspace'
 import { canWrite } from '@/lib/roles'
@@ -37,15 +38,14 @@ function Stat({ label, value, sub }: { label: string; value: string; sub?: strin
   )
 }
 
-type Group = 'active' | 'inactive' | 'unreadable' | 'left'
-const GROUP_LABEL: Record<Group, string> = { active: 'Active', inactive: 'Inactive (not posting lately)', unreadable: 'Unreadable (last known views kept)', left: 'Left the campaign' }
+type Group = CGroup | 'left'
+const GROUP_LABEL: Record<Group, string> = { active: 'Active', inactive: 'Inactive (not posting lately)', paused: 'Paused', dropped: 'Dropped', unreadable: 'Unreadable (last known views kept)', pending: 'Pending first fetch', left: 'Left the campaign' }
 
 /** Views and video counts by creator status. Inactive creators and creators who left still count: their videos stay live and keep earning views. */
-function CreatorStatusCard({ campaignCreatorIds, assigned, status }: { campaignCreatorIds: Set<string>; assigned: { creator_id: string; latest_views: number | null }[]; status: Map<string, string> }) {
+function CreatorStatusCard({ campaignCreatorIds, assigned, status }: { campaignCreatorIds: Set<string>; assigned: { creator_id: string; latest_views: number | null }[]; status: Map<string, CGroup> }) {
   const groupOf = (id: string): Group => {
     if (!campaignCreatorIds.has(id)) return 'left'
-    const s = status.get(id)
-    return s === 'unreadable' ? 'unreadable' : s === 'inactive' ? 'inactive' : 'active'
+    return (status.get(id) as CGroup | undefined) ?? 'active'
   }
   const rows = (Object.keys(GROUP_LABEL) as Group[]).map((g) => {
     const posts = assigned.filter((p) => groupOf(p.creator_id) === g)
@@ -78,7 +78,9 @@ export default function CampaignDetail() {
   const data = useCampaignData(id)
   const del = useDeleteCampaign()
   const stats = useCreatorStats()
+  const stages = useCreatorStages(writable)
   const [tab, setTab] = useState<Tab>('overview')
+  const groups = useMemo(() => new Map<string, CGroup>((stats.data ?? []).map((s) => [s.creator_id, groupOf(s, stages.data?.get(s.creator_id))])), [stats.data, stages.data])
 
   const derived = useMemo(() => {
     if (!data.data || !meta.data) return null
@@ -90,8 +92,11 @@ export default function CampaignDetail() {
       startDate: meta.data.campaign.start_date, endDate: meta.data.campaign.end_date,
       decided: new Set(assignments.map((a) => a.reel_id)),
     })
-    return { assigned, suggestions, views: sumViews(assigned) }
-  }, [data.data, meta.data])
+    const isActive = (id: string) => (groups.get(id) ?? 'active') === 'active'
+    const activeCreatorIds = new Set(creators.filter((c) => isActive(c.creator_id)).map((c) => c.creator_id))
+    const activeAssigned = assigned.filter((r) => activeCreatorIds.has(r.creator_id))
+    return { assigned, suggestions, views: sumViews(assigned), activeAssigned, activeViews: sumViews(activeAssigned), activeCreators: activeCreatorIds.size }
+  }, [data.data, meta.data, groups])
 
   if (meta.isLoading || data.isLoading) return <div className="h-40 animate-pulse rounded-2xl bg-line/60" />
   if (meta.error || !meta.data || !data.data || !derived) return <p role="alert" className="text-danger">Could not load this campaign. It may have been deleted, or you may not have access.</p>
@@ -138,16 +143,16 @@ export default function CampaignDetail() {
       {tab === 'overview' && (
         <div className="space-y-4">
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <Stat label="Campaign views" value={num(derived.views)} sub="Assigned posts only" />
-            <Stat label="Posts" value={num(derived.assigned.length)} sub={`${derived.suggestions.length} suggested`} />
-            <Stat label="Creators" value={num(data.data.creators.length)} />
+            <Stat label="Campaign views" value={num(derived.activeViews)} sub="Active creators only" />
+            <Stat label="Posts" value={num(derived.activeAssigned.length)} sub={`Active creators · ${derived.suggestions.length} suggested`} />
+            <Stat label="Active creators" value={num(derived.activeCreators)} sub={data.data.creators.length > derived.activeCreators ? `${data.data.creators.length - derived.activeCreators} not active` : undefined} />
             <Stat label="Pay model" value={r.model === 'per_format' ? 'By format' : r.model === 'fixed' ? 'Fixed' : 'CPM'} />
           </div>
           <CreatorStatusCard campaignCreatorIds={new Set(data.data.creators.map((x) => x.creator_id))} assigned={derived.assigned}
-            status={new Map((stats.data ?? []).map((s) => [s.creator_id, creatorStatus({ account_status: s.account_status, trial_pending: false, last_post_at: s.last_post_at })]))} />
+            status={groups} />
           <Card className="grid gap-4 p-4 sm:grid-cols-2">
-            <Progress label="Views" value={derived.views} target={c.target_views} />
-            <Progress label="Posts" value={derived.assigned.length} target={c.target_posts} />
+            <Progress label="Views" value={derived.activeViews} target={c.target_views} />
+            <Progress label="Posts" value={derived.activeAssigned.length} target={c.target_posts} />
           </Card>
           <Card className="p-4 text-sm">
             <h3 className="font-bold">Pay rules</h3>
@@ -163,7 +168,7 @@ export default function CampaignDetail() {
         </div>
       )}
 
-      {tab === 'creators' && <CampaignCreators campaignId={c.id} creators={data.data.creators} reels={data.data.reels} assignments={data.data.assignments} />}
+      {tab === 'creators' && <CampaignCreators campaignId={c.id} creators={data.data.creators} reels={data.data.reels} assignments={data.data.assignments} groups={groups} />}
       {tab === 'posts' && <CampaignPosts campaignId={c.id} reels={data.data.reels} assignments={data.data.assignments} suggestions={derived.suggestions} />}
 
       {tab === 'sharing' && <CampaignSharing campaignId={c.id} />}

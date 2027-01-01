@@ -77,6 +77,16 @@ export function CampaignPayouts({ campaignId, campaignName }: { campaignId: stri
   const pending = view.rows.filter((x) => !x.p && x.calc?.ok)
   const pendingTotal = pending.reduce((s, x) => s + (x.calc && x.calc.ok ? x.calc.amount_paise + x.calc.bonus_paise : 0), 0)
   const sum = (st: 'approved' | 'paid') => data.payouts.filter((p) => p.status === st).reduce((s, p) => s + payable(p.amount_paise, p.bonus_paise, p.tds_paise), 0)
+  const totalsBy = new Map(view.totals.map((t) => [t.creator_id, t]))
+  const perCreator = [...new Set(view.rows.map((x) => x.r.creator_id))].map((id) => {
+    const mine = view.rows.filter((x) => x.r.creator_id === id)
+    const known = mine.filter((x) => x.r.latest_views !== null)
+    return {
+      id, handle: view.handles.get(id) ?? '—', videos: mine.length, t: totalsBy.get(id) ?? null,
+      views: known.length ? known.reduce((t, x) => t + (x.r.latest_views as number), 0) : null,
+      pendingPaise: mine.reduce((t, x) => t + (!x.p && x.calc?.ok ? x.calc.amount_paise + x.calc.bonus_paise : 0), 0),
+    }
+  }).sort((a, b) => (b.views ?? -1) - (a.views ?? -1))
   const busy = approve.isPending || edit.isPending || withdraw.isPending
   const fail = (e: unknown) => setMsg((e as Error).message)
 
@@ -120,21 +130,22 @@ export function CampaignPayouts({ campaignId, campaignName }: { campaignId: stri
 
       <Card className="overflow-x-auto">
         <div className="flex items-center justify-between p-4 pb-2">
-          <h3 className="font-bold">Per creator (approved and paid posts only)</h3>
+          <h3 className="font-bold">Per creator</h3>
           <Button variant="outline" size="sm" disabled={view.totals.length === 0} onClick={exportCsv}><Download size={14} /> Export CSV</Button>
         </div>
-        {view.totals.length === 0 ? <p className="p-4 pt-0 text-sm text-muted">Nothing approved yet. Approve posts below and they are counted here.</p> : (
+        {perCreator.length === 0 ? <p className="p-4 pt-0 text-sm text-muted">No posts are assigned to this campaign yet.</p> : (
           <table className="w-full min-w-[760px] text-sm">
-            <thead className="text-left text-xs uppercase tracking-wide text-muted"><tr><th className="p-3">Creator</th><th className="p-3 text-right">Videos</th><th className="p-3 text-right">Views</th><th className="p-3 text-right">Earned</th><th className="p-3 text-right">Bonus</th><th className="p-3 text-right">Payable</th><th className="p-3">Status</th>{admin && <th className="p-3" />}</tr></thead>
+            <thead className="text-left text-xs uppercase tracking-wide text-muted"><tr><th className="p-3">Creator</th><th className="p-3 text-right">Videos</th><th className="p-3 text-right">Views</th><th className="p-3 text-right">Pending approval</th><th className="p-3 text-right">Earned</th><th className="p-3 text-right">Bonus</th><th className="p-3 text-right">Payable</th><th className="p-3">Status</th>{admin && <th className="p-3" />}</tr></thead>
             <tbody>
-              {view.totals.map((t) => (
-                <tr key={t.creator_id} className="border-t border-line/60">
-                  <td className="p-3 font-semibold">@{view.handles.get(t.creator_id) ?? '—'}</td>
-                  <td className="p-3 text-right tabular-nums">{t.videos}</td><td className="p-3 text-right tabular-nums">{num(t.views)}</td>
-                  <td className="p-3 text-right tabular-nums">{formatPaise(t.earned_paise)}</td><td className="p-3 text-right tabular-nums">{formatPaise(t.bonus_paise)}</td>
-                  <td className="p-3 text-right font-bold tabular-nums">{formatPaise(t.payable_paise)}</td>
-                  <td className="p-3"><Pill tone={t.status === 'paid' ? 'brand' : 'warn'}>{STATUS_LABEL[t.status]}</Pill></td>
-                  {admin && <td className="p-3"><Button size="sm" variant="ghost" onClick={() => setDetails({ id: t.creator_id, handle: view.handles.get(t.creator_id) ?? '' })}>Payment details</Button></td>}
+              {perCreator.map((x) => (
+                <tr key={x.id} className="border-t border-line/60">
+                  <td className="p-3 font-semibold">@{x.handle}</td>
+                  <td className="p-3 text-right tabular-nums">{x.videos}</td><td className="p-3 text-right tabular-nums">{num(x.views)}</td>
+                  <td className="p-3 text-right tabular-nums">{x.pendingPaise > 0 ? formatPaise(x.pendingPaise) : '—'}</td>
+                  <td className="p-3 text-right tabular-nums">{x.t ? formatPaise(x.t.earned_paise) : '—'}</td><td className="p-3 text-right tabular-nums">{x.t ? formatPaise(x.t.bonus_paise) : '—'}</td>
+                  <td className="p-3 text-right font-bold tabular-nums">{x.t ? formatPaise(x.t.payable_paise) : '—'}</td>
+                  <td className="p-3">{x.t ? <Pill tone={x.t.status === 'paid' ? 'brand' : 'warn'}>{STATUS_LABEL[x.t.status]}</Pill> : <span className="text-xs text-muted">Nothing approved</span>}</td>
+                  {admin && <td className="p-3"><Button size="sm" variant="ghost" onClick={() => setDetails({ id: x.id, handle: x.handle })}>Payment details</Button></td>}
                 </tr>
               ))}
             </tbody>

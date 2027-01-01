@@ -12,14 +12,15 @@ import { formatPaise } from '../../../shared/money'
 import { summarizeByCreator } from '../../../shared/payout'
 import { usePayoutData } from '@/hooks/usePayouts'
 import { num } from '@/lib/format'
+import { GROUP_LABEL, type Group } from '@/lib/creatorGroup'
 
 interface Figures { posts: number; views: number | null; payable: number | null }
 
-function Row({ row, rank, writable, figures, onOpen }: { row: CampaignCreatorRow; rank: number; writable: boolean; figures: Figures; onOpen: () => void }) {
+function Row({ row, rank, status, writable, figures, onOpen }: { row: CampaignCreatorRow; rank: number | null; status?: string; writable: boolean; figures: Figures; onOpen: () => void }) {
   const del = useRemoveCampaignCreator()
   return (
     <tr className="border-b border-line/60 last:border-0">
-      <td className="p-3 text-muted">{rank}</td>
+      <td className="p-3 text-muted">{rank ?? status ?? ""}</td>
       <td className="p-3 font-semibold"><button type="button" className="text-brand hover:underline" title="Open this creator's dashboard for the campaign" onClick={onOpen}>@{row.creators?.ig_handle ?? '—'}</button></td>
       <td className="p-3 text-right tabular-nums">{num(figures.posts)}</td>
       <td className="p-3 text-right tabular-nums">{num(figures.views)}</td>
@@ -30,7 +31,7 @@ function Row({ row, rank, writable, figures, onOpen }: { row: CampaignCreatorRow
   )
 }
 
-export function CampaignCreators({ campaignId, creators, reels, assignments }: { campaignId: string; creators: CampaignCreatorRow[]; reels: CampaignReel[]; assignments: Assignment[] }) {
+export function CampaignCreators({ campaignId, creators, reels, assignments, groups }: { campaignId: string; creators: CampaignCreatorRow[]; reels: CampaignReel[]; assignments: Assignment[]; groups: Map<string, Group> }) {
   const { current } = useWorkspace()
   const writable = canWrite(current?.role)
   const all = useCreators()
@@ -53,7 +54,9 @@ export function CampaignCreators({ campaignId, creators, reels, assignments }: {
     return { posts: mine.length, views: known.length ? known.reduce((t, r) => t + (r.latest_views as number), 0) : null, payable: payableBy.has(id) ? (payableBy.get(id) as number) : null }
   }
   // Ranked by views, highest first. Creators with no view data yet go last.
-  const ranked = creators.map((c) => ({ c, f: figures(c.creator_id) })).sort((a, b) => (b.f.views ?? -1) - (a.f.views ?? -1))
+  const byViews = creators.map((c) => ({ c, f: figures(c.creator_id) })).sort((a, b) => (b.f.views ?? -1) - (a.f.views ?? -1))
+  const ranked = byViews.filter(({ c }) => (groups.get(c.creator_id) ?? 'active') === 'active')
+  const others = byViews.filter(({ c }) => (groups.get(c.creator_id) ?? 'active') !== 'active')
 
   async function addPicked() {
     const r = await addToCampaign.mutateAsync([...picked].map((creator_id) => ({ creator_id })))
@@ -79,6 +82,8 @@ export function CampaignCreators({ campaignId, creators, reels, assignments }: {
       <Card className="overflow-x-auto">
         {creators.length === 0 ? (
           <p className="p-6 text-center text-sm text-muted">No creators in this campaign yet. Add some below.</p>
+        ) : ranked.length === 0 ? (
+          <p className="p-6 text-center text-sm text-muted">No active creators in this campaign right now.</p>
         ) : (
           <table className="w-full min-w-[560px] text-sm">
             <thead className="border-b border-line text-left text-xs uppercase tracking-wide text-muted">
@@ -88,6 +93,21 @@ export function CampaignCreators({ campaignId, creators, reels, assignments }: {
           </table>
         )}
       </Card>
+
+      {others.length > 0 && (
+        <div>
+          <h3 className="mb-2 font-bold">Not active ({others.length})</h3>
+          <p className="mb-2 text-sm text-muted">Not ranked. Their videos are still refreshed daily and still count in totals you see under Posts and Payouts.</p>
+          <Card className="overflow-x-auto">
+            <table className="w-full min-w-[560px] text-sm">
+              <thead className="border-b border-line text-left text-xs uppercase tracking-wide text-muted">
+                <tr><th className="p-3">Status</th><th className="p-3">Creator</th><th className="p-3 text-right">Posts</th><th className="p-3 text-right">Views</th><th className="p-3 text-right">Avg views</th><th className="p-3 text-right">Payout</th><th className="p-3" /></tr>
+              </thead>
+              <tbody>{others.map(({ c, f }) => <Row key={c.id} row={c} rank={null} status={GROUP_LABEL[groups.get(c.creator_id) ?? 'inactive']} writable={writable} figures={f} onOpen={() => setOpenId(c.creator_id)} />)}</tbody>
+            </table>
+          </Card>
+        </div>
+      )}
 
       {writable && (
         <div className="grid gap-4 lg:grid-cols-2">

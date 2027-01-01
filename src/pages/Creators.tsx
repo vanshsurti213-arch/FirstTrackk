@@ -9,6 +9,7 @@ import { Pill } from '@/components/ui/pill'
 import { useAddCreators, useCreatorStages, useDeleteCreator, useSetCreatorStage, type CreatorStage } from '@/hooks/useCreators'
 import { useCreatorStats, type CreatorStat } from '@/hooks/useMetrics'
 import { creatorStatus } from '../../shared/metrics'
+import { groupOf, GROUP_LABEL, type Group } from '@/lib/creatorGroup'
 import { ViewBadge } from '@/components/Badges'
 import { useWorkspace } from '@/hooks/useWorkspace'
 import { friendlyQueueError, useRetryUnreadable, useQueueStatus, useRefreshCreator } from '@/hooks/useQueue'
@@ -25,17 +26,7 @@ function StatusPill({ c }: { c: CreatorStat }) {
   return <Pill tone={tone}>{label}</Pill>
 }
 
-type Group = 'active' | 'inactive' | 'paused' | 'dropped' | 'unreadable' | 'pending'
 type View = Group | 'all'
-const GROUP_LABEL: Record<Group, string> = { active: 'Active', inactive: 'Inactive', paused: 'Paused', dropped: 'Dropped', unreadable: 'Unreadable', pending: 'Pending' }
-
-/** The one status a creator is shown under: the manual status if an Admin or Manager set one, otherwise the automatic one. */
-function groupOf(c: CreatorStat, stage: CreatorStage | undefined): Group {
-  if (stage) return stage
-  if (c.account_status === 'unreadable') return 'unreadable'
-  if (c.account_status === 'pending') return 'pending'
-  return creatorStatus({ account_status: c.account_status, trial_pending: c.trial_pending, last_post_at: c.last_post_at }) === 'inactive' ? 'inactive' : 'active'
-}
 
 const STAGE_LABEL: Record<CreatorStage, string> = { active: 'Active', paused: 'Paused', dropped: 'Dropped' }
 
